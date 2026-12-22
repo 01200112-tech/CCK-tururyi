@@ -196,7 +196,7 @@ const TSUM_CHARACTERS = [
     id: "jack_sally",
     name: "ジャック＆サリー",
     emoji: "💀",
-    subEmoji: "🪡",
+    subEmoji: "👗",
     color: "#1a1a2e",
     borderColor: "#e94560",
     rarity: "PAIR",
@@ -205,8 +205,8 @@ const TSUM_CHARACTERS = [
     gachaWeight: 4,
     skillName: "ジャック:ランダム消去 / サリー:離れてもつながり周囲消去",
     skillType: "jack_sally",
-    skillCharge: 18,
-    subSkillCharge: 20,
+    skillCharge: 14,
+    subSkillCharge: 14,
     baseScore: 160
   },
   {
@@ -351,6 +351,25 @@ const TSUM_CHARACTERS = [
   }
 ];
 
+// ペアツム用の独立ツム定義（盤面に2種類降ってくる）
+const JACK_TSUM = {
+  id: "jack_single",
+  name: "ジャック",
+  customDraw: "jack",
+  color: "#f8f9fa",
+  borderColor: "#212529",
+  rarity: "PAIR"
+};
+
+const SALLY_TSUM = {
+  id: "sally_single",
+  name: "サリー",
+  customDraw: "sally",
+  color: "#8ecae6",
+  borderColor: "#c1121f",
+  rarity: "PAIR"
+};
+
 // 特殊変化用キャラ
 const SPIRIT_CHAR = {
   id: "spirit",
@@ -391,16 +410,164 @@ function calcSkillInfo(totalCopies) {
 }
 
 // =========================================================
+// 本家リスペクト：ジャック＆サリー Canvas 描画関数
+// =========================================================
+function drawJackFace(ctx, r) {
+  // 白いガイコツの顔
+  ctx.fillStyle = "#f8f9fa";
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "#212529";
+  ctx.stroke();
+
+  // 黒い窪んだ目（左右少し斜め）
+  ctx.fillStyle = "#111";
+  ctx.save();
+  ctx.translate(-r * 0.36, -r * 0.14);
+  ctx.rotate(0.2);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r * 0.22, r * 0.27, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(r * 0.36, -r * 0.14);
+  ctx.rotate(-0.2);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r * 0.22, r * 0.27, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 鼻の穴（2つの縦長点）
+  ctx.fillStyle = "#111";
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.08, r * 0.16, r * 0.045, r * 0.075, -0.2, 0, Math.PI * 2);
+  ctx.ellipse(r * 0.08, r * 0.16, r * 0.045, r * 0.075, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // ギザギザの口（ステッチスマイル）
+  ctx.strokeStyle = "#111";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, r * 0.05, r * 0.56, 0.25 * Math.PI, 0.75 * Math.PI);
+  ctx.stroke();
+  for (let a = 0.3; a <= 0.71; a += 0.1) {
+    const px = Math.cos(a * Math.PI) * r * 0.56;
+    const py = r * 0.05 + Math.sin(a * Math.PI) * r * 0.56;
+    ctx.beginPath();
+    ctx.moveTo(px - 2, py - 3);
+    ctx.lineTo(px + 2, py + 3);
+    ctx.stroke();
+  }
+
+  // 下部のコウモリ蝶ネクタイ
+  ctx.fillStyle = "#111";
+  ctx.beginPath();
+  ctx.moveTo(0, r * 0.78);
+  ctx.lineTo(-r * 0.36, r * 0.64);
+  ctx.lineTo(-r * 0.26, r * 0.94);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, r * 0.78);
+  ctx.lineTo(r * 0.36, r * 0.64);
+  ctx.lineTo(r * 0.26, r * 0.94);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, r * 0.78, r * 0.1, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawSallyFace(ctx, r) {
+  // 水色の肌
+  ctx.fillStyle = "#90e0ef";
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 赤い髪の毛（上部＋サイド）
+  ctx.fillStyle = "#c1121f";
+  ctx.beginPath();
+  ctx.arc(0, -r * 0.1, r * 0.98, Math.PI * 0.92, Math.PI * 2.08);
+  ctx.quadraticCurveTo(r * 0.2, -r * 0.32, 0, -r * 0.55);
+  ctx.quadraticCurveTo(-r * 0.2, -r * 0.32, -r * 0.96, -r * 0.05);
+  ctx.closePath();
+  ctx.fill();
+
+  // 外枠
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "#780000";
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 大きなパッチリ目（白目＋黒い瞳）
+  ctx.fillStyle = "#fff";
+  ctx.strokeStyle = "#111";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(-r * 0.34, r * 0.06, r * 0.21, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(r * 0.34, r * 0.06, r * 0.21, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#111";
+  ctx.beginPath();
+  ctx.arc(-r * 0.32, r * 0.07, r * 0.1, 0, Math.PI * 2);
+  ctx.arc(r * 0.32, r * 0.07, r * 0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 顔の縫い目（ステッチ）
+  ctx.strokeStyle = "#111";
+  ctx.lineWidth = 1.5;
+  // おでこ
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.5, -r * 0.28);
+  ctx.lineTo(r * 0.5, -r * 0.28);
+  ctx.stroke();
+  for (let x = -0.36; x <= 0.37; x += 0.24) {
+    ctx.beginPath();
+    ctx.moveTo(r * x, -r * 0.35);
+    ctx.lineTo(r * x, -r * 0.21);
+    ctx.stroke();
+  }
+  // 口元のステッチスマイル
+  ctx.strokeStyle = "#9b2226";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, r * 0.22, r * 0.34, 0.22 * Math.PI, 0.78 * Math.PI);
+  ctx.stroke();
+  ctx.strokeStyle = "#111";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.22, r * 0.45);
+  ctx.lineTo(-r * 0.28, r * 0.54);
+  ctx.moveTo(r * 0.22, r * 0.45);
+  ctx.lineTo(r * 0.28, r * 0.54);
+  ctx.stroke();
+}
+
+// =========================================================
 // セーブデータ管理
 // =========================================================
-function loadSave() {
-  const defaultSave = {
+function getDefaultSave() {
+  return {
     coins: 30000,
     gems: 10,
     myTsumId: "chernabog",
     copies: { chernabog: 1 },
     use5to4: false
   };
+}
+
+function loadSave() {
+  const defaultSave = getDefaultSave();
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return defaultSave;
@@ -590,7 +757,6 @@ function ensureSelectScreenUI() {
   const tsumGrid = document.getElementById("tsum-grid");
   if (!selectScreen || !tsumGrid) return;
 
-  // CSSの.active制御を壊さないよう display は絶対に書き換えない
   selectScreen.style.overflow = "hidden";
   if (getComputedStyle(selectScreen).position === "static") {
     selectScreen.style.position = "relative";
@@ -708,7 +874,7 @@ function ensureSubSkillButton() {
     btn = document.createElement("button");
     btn.id = "btn-sub-skill";
     btn.style.cssText =
-      "display:none;position:absolute;bottom:78px;left:12px;width:72px;height:72px;border-radius:50%;font-weight:900;font-size:12px;border:3px solid #64dfdf;background:#16213e;color:#fff;z-index:20;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.5);";
+      "display:none;position:absolute;bottom:78px;left:12px;width:74px;height:74px;border-radius:50%;font-weight:900;font-size:11px;border:3px solid #90e0ef;background:#16213e;color:#fff;z-index:20;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.5);line-height:1.2;";
     btn.addEventListener("click", triggerSallySkill);
     const gameScreen = document.getElementById("screen-game");
     if (gameScreen) gameScreen.appendChild(btn);
@@ -750,6 +916,7 @@ function ensurePauseOverlay() {
     isDragging = false;
     isSkillAnimating = false;
     chain = [];
+    lockedTargets = [];
     if (timerInterval) clearInterval(timerInterval);
     document.body.classList.remove("fever");
     document.getElementById("btn-pause").textContent = "⏸";
@@ -761,19 +928,46 @@ function ensurePauseOverlay() {
 }
 
 // =========================================================
-// 演出エフェクト & 時間停止フラグ
+// 演出エフェクト & ジャクサリ専用アニメーション
 // =========================================================
 let effects = [];
+let lockedTargets = [];
 let skillBannerTimer = 0;
 let skillBannerText = "";
 let isSkillAnimating = false;
+let screenShakeTimer = 0;
+let flashAlpha = 0;
+let flashColor = "#ffffff";
+let animTime = 0;
 
 function spawnRingEffect(x, y, maxR, color = "#ffbe0b") {
   effects.push({ type: "ring", x, y, r: 10, maxR, alpha: 1, color });
 }
 
+function spawnBurstParticles(x, y, count = 10, color = "#ffbe0b", emoji = null) {
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+    const speed = 2.5 + Math.random() * 5.0;
+    effects.push({
+      type: "particle",
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: 4 + Math.random() * 5,
+      color,
+      emoji,
+      alpha: 1
+    });
+  }
+}
+
+function spawnStitchSlash(x1, y1, x2, y2, color = "#64dfdf") {
+  effects.push({ type: "stitch_line", x1, y1, x2, y2, alpha: 1, color });
+}
+
 function spawnTextEffect(x, y, text, color = "#fff") {
-  effects.push({ type: "text", x, y, text, alpha: 1, color, vy: -1.4 });
+  effects.push({ type: "text", x, y, text, alpha: 1, color, vy: -1.6 });
 }
 
 function triggerSkillCutin(text, durationSec = 1.1) {
@@ -847,12 +1041,19 @@ function buildWalls() {
   World.add(world, walls);
 }
 
+// ★重要：ペアツム選択時は「ジャック」と「サリー」の2種類が別々に降ってくる
 function chooseActivePool() {
   const myTsum = getCharById(saveData.myTsumId);
-  const others = TSUM_CHARACTERS.filter((c) => c.id !== myTsum.id);
+  const others = TSUM_CHARACTERS.filter((c) => c.id !== myTsum.id && !c.isPair);
   const shuffled = [...others].sort(() => Math.random() - 0.5);
-  const subCount = saveData.use5to4 ? 3 : 4;
-  activePool = [myTsum, ...shuffled.slice(0, subCount)];
+
+  if (myTsum.isPair) {
+    const subCount = saveData.use5to4 ? 2 : 3;
+    activePool = [JACK_TSUM, SALLY_TSUM, ...shuffled.slice(0, subCount)];
+  } else {
+    const subCount = saveData.use5to4 ? 3 : 4;
+    activePool = [myTsum, ...shuffled.slice(0, subCount)];
+  }
 }
 
 function getNormalTsumCount() {
@@ -950,10 +1151,13 @@ function startGame() {
   tsums = [];
   chain = [];
   effects = [];
+  lockedTargets = [];
   isDragging = false;
   gameRunning = true;
   gamePaused = false;
   isSkillAnimating = false;
+  screenShakeTimer = 0;
+  flashAlpha = 0;
 
   chernabogActive = false; chernabogTimeLeft = 0;
   gastonActive = false; gastonTimeLeft = 0;
@@ -997,6 +1201,7 @@ function gameTick() {
   if (!gameRunning || gamePaused) return;
 
   if (skillBannerTimer > 0) skillBannerTimer = Math.max(0, skillBannerTimer - 0.1);
+  if (screenShakeTimer > 0) screenShakeTimer = Math.max(0, screenShakeTimer - 0.1);
 
   if (isSkillAnimating) {
     updateGameHUD();
@@ -1084,22 +1289,22 @@ function updateGameHUD() {
   skillBtn.disabled = skillGauge < req || isSkillAnimating;
 
   if (myTsum.isPair) {
-    document.getElementById("skill-btn-label").textContent = skillGauge >= req ? "💀 JACK READY!" : `💀 ${Math.floor(pct)}%`;
+    document.getElementById("skill-btn-label").textContent = skillGauge >= req ? "ジャック READY!" : `ジャック ${Math.floor(pct)}%`;
     const subBtn = document.getElementById("btn-sub-skill");
     if (subBtn) {
-      const subReq = myTsum.subSkillCharge || 20;
+      const subReq = myTsum.subSkillCharge || 14;
       const subPct = Math.min(100, (subSkillGauge / subReq) * 100);
       subBtn.disabled = subSkillGauge < subReq || isSkillAnimating;
       subBtn.style.background = sallyActive
-        ? "linear-gradient(135deg,#00b4d8,#9d4edd)"
+        ? "linear-gradient(135deg,#00b4d8,#c1121f)"
         : subSkillGauge >= subReq
-          ? "linear-gradient(135deg,#00b4d8,#e94560)"
+          ? "linear-gradient(135deg,#90e0ef,#c1121f)"
           : "#16213e";
       subBtn.innerHTML = sallyActive
-        ? `🪡<br>${sallyTimeLeft.toFixed(1)}s`
+        ? `サリー<br>${sallyTimeLeft.toFixed(1)}s`
         : subSkillGauge >= subReq
-          ? `🪡<br>READY!`
-          : `🪡<br>${Math.floor(subPct)}%`;
+          ? `サリー<br>READY!`
+          : `サリー<br>${Math.floor(subPct)}%`;
     }
   } else if (chernabogActive) {
     document.getElementById("skill-btn-label").textContent = `😈 ${chernabogTimeLeft.toFixed(1)}s`;
@@ -1160,9 +1365,15 @@ function removeBodies(bodiesToRemove, isChainBonus = false, flameBonusCount = 0)
   const unique = Array.from(new Set(bodiesToRemove));
   const myTsum = getCharById(saveData.myTsumId);
   let myTsumCleared = 0;
+  let jackCleared = 0;
+  let sallyCleared = 0;
 
   unique.forEach((b) => {
-    if (b.tsumData && b.tsumData.char && b.tsumData.char.id === myTsum.id) myTsumCleared++;
+    const cid = b.tsumData && b.tsumData.char ? b.tsumData.char.id : null;
+    if (cid === myTsum.id) myTsumCleared++;
+    if (cid === "jack_single") jackCleared++;
+    if (cid === "sally_single") sallyCleared++;
+
     spawnRingEffect(b.position.x, b.position.y, TSUM_RADIUS * 1.9, b.tsumData.isFlame ? "#ff4d6d" : "#ffd166");
     World.remove(world, b);
     tsums = tsums.filter((t) => t !== b);
@@ -1184,12 +1395,14 @@ function removeBodies(bodiesToRemove, isChainBonus = false, flameBonusCount = 0)
 
   const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
   const inTimeSkill = chernabogActive || gastonActive || namineActive || maleficentActive || santaJackActive || sallyActive;
-  const chargeAdd = inTimeSkill ? Math.floor(myTsumCleared * 0.4) : myTsumCleared;
-  skillGauge = Math.min(req, skillGauge + chargeAdd);
 
   if (myTsum.isPair) {
-    const subReq = myTsum.subSkillCharge || 20;
-    subSkillGauge = Math.min(subReq, subSkillGauge + Math.max(1, Math.floor(count * 0.35)));
+    const subReq = myTsum.subSkillCharge || 14;
+    skillGauge = Math.min(req, skillGauge + (inTimeSkill ? Math.floor(jackCleared * 0.5) : jackCleared));
+    subSkillGauge = Math.min(subReq, subSkillGauge + (inTimeSkill ? Math.floor(sallyCleared * 0.5) : sallyCleared));
+  } else {
+    const chargeAdd = inTimeSkill ? Math.floor(myTsumCleared * 0.4) : myTsumCleared;
+    skillGauge = Math.min(req, skillGauge + chargeAdd);
   }
 
   if (!isFever) {
@@ -1216,6 +1429,7 @@ function explodeBomb(bombBody) {
   const bx = bombBody.position.x;
   const by = bombBody.position.y;
   spawnRingEffect(bx, by, TSUM_RADIUS * 3.9, "#ffdd57");
+  spawnBurstParticles(bx, by, 10, "#ffdd57");
   const targets = tsums.filter((t) => {
     if (t === bombBody) return true;
     if (t.tsumData.isBomb) return false;
@@ -1259,29 +1473,55 @@ function executeChernabogChain(chainBodies) {
   removeBodies(Array.from(targets), true, allConnectedFlames.length);
 }
 
-function executeAroundChain(chainBodies, radiusMult = 2.6, color = "#ffbe0b") {
+function executeAroundChain(chainBodies, radiusMult = 2.6, color = "#ffbe0b", isSally = false) {
   let targets = new Set(chainBodies);
+  for (let i = 0; i < chainBodies.length - 1; i++) {
+    if (isSally) {
+      spawnStitchSlash(
+        chainBodies[i].position.x, chainBodies[i].position.y,
+        chainBodies[i + 1].position.x, chainBodies[i + 1].position.y,
+        "#90e0ef"
+      );
+    }
+  }
   chainBodies.forEach((b) => {
     spawnRingEffect(b.position.x, b.position.y, TSUM_RADIUS * radiusMult, color);
+    if (isSally) spawnBurstParticles(b.position.x, b.position.y, 6, "#90e0ef");
     tsums.forEach((t) => {
       if (t.tsumData.isBomb) return;
       if (Math.hypot(t.position.x - b.position.x, t.position.y - b.position.y) <= TSUM_RADIUS * radiusMult) targets.add(t);
     });
   });
+  if (isSally) {
+    screenShakeTimer = 0.25;
+    flashColor = "#90e0ef";
+    flashAlpha = 0.35;
+  }
   removeBodies(Array.from(targets), true);
 }
 
+// =========================================================
+// 本家風サリー演出（ステッチ糸が画面を駆け抜ける）
+// =========================================================
 function triggerSallySkill() {
   const myTsum = getCharById(saveData.myTsumId);
   if (!myTsum.isPair || !gameRunning || isSkillAnimating) return;
-  const subReq = myTsum.subSkillCharge || 20;
+  const subReq = myTsum.subSkillCharge || 14;
   if (subSkillGauge < subReq) return;
 
   const sl = getMyTsumSkillLevel();
+  const w = canvas.width;
+  const h = canvas.height;
   subSkillGauge = 0;
   isSkillAnimating = true;
-  triggerSkillCutin("🪡 サリーの魔法！", 1.0);
-  spawnRingEffect(canvas.width / 2, canvas.height / 2, canvas.width * 0.75, "#64dfdf");
+  triggerSkillCutin("サリーの縫い合わせ！", 1.1);
+  flashColor = "#90e0ef";
+  flashAlpha = 0.4;
+
+  spawnStitchSlash(0, h * 0.25, w, h * 0.35, "#90e0ef");
+  spawnStitchSlash(w, h * 0.5, 0, h * 0.6, "#c1121f");
+  spawnStitchSlash(0, h * 0.72, w, h * 0.82, "#90e0ef");
+  spawnRingEffect(w / 2, h / 2, w * 0.85, "#90e0ef");
   updateGameHUD();
 
   setTimeout(() => {
@@ -1289,7 +1529,42 @@ function triggerSallySkill() {
     sallyActive = true;
     sallyTimeLeft = 4.5 + (sl - 1) * 0.7;
     updateGameHUD();
-  }, 1000);
+  }, 950);
+}
+
+// =========================================================
+// 本家風ランダム消去演出（ロックオン→時間差連続爆発！）
+// =========================================================
+function executeAnimatedRandomClear(targetBodies, emoji = "🎃", ringColor = "#ff9f1c", onDone = null) {
+  if (targetBodies.length === 0) {
+    if (onDone) onDone();
+    return;
+  }
+  isSkillAnimating = true;
+  lockedTargets = [...targetBodies];
+
+  targetBodies.forEach((b, idx) => {
+    setTimeout(() => {
+      if (!gameRunning) return;
+      spawnRingEffect(b.position.x, b.position.y, TSUM_RADIUS * 2.2, ringColor);
+      spawnBurstParticles(b.position.x, b.position.y, 6, ringColor, emoji);
+      screenShakeTimer = 0.08;
+    }, idx * 45);
+  });
+
+  const totalWait = Math.min(800, targetBodies.length * 45 + 220);
+  setTimeout(() => {
+    lockedTargets = [];
+    screenShakeTimer = 0.28;
+    flashColor = ringColor;
+    flashAlpha = 0.4;
+    removeBodies(targetBodies, false);
+    if (onDone) onDone();
+    else {
+      isSkillAnimating = false;
+      updateGameHUD();
+    }
+  }, totalWait);
 }
 
 function triggerSkill() {
@@ -1302,35 +1577,45 @@ function triggerSkill() {
   const w = canvas.width;
   const h = canvas.height;
 
+  // --- ペアツム：ジャック＆サリー ---
   if (myTsum.skillType === "jack_sally") {
     isSkillAnimating = true;
     const isCombo = sallyActive;
-    triggerSkillCutin(isCombo ? "💀🪡 クロススキル発動！" : "💀 ジャックのサプライズ！", isCombo ? 2.0 : 1.3);
+    triggerSkillCutin(isCombo ? "クロススキル発動！！" : "ジャックのサプライズ！", isCombo ? 2.1 : 1.3);
+    flashColor = isCombo ? "#c1121f" : "#ff9f1c";
+    flashAlpha = 0.5;
     updateGameHUD();
 
-    setTimeout(() => {
-      const pool = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5);
-      removeBodies(pool.slice(0, 10 + sl * 2), false);
+    const pool = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5);
+    const firstTargets = pool.slice(0, 10 + sl * 2);
 
-      if (isCombo) {
-        setTimeout(() => {
-          spawnRingEffect(w / 2, h / 2, w * 0.9, "#e94560");
-          spawnTextEffect(w / 2, h * 0.42, "💥 特大消去！！", "#ffd166");
+    setTimeout(() => {
+      executeAnimatedRandomClear(firstTargets, "🎃", "#ff9f1c", () => {
+        if (isCombo) {
+          spawnStitchSlash(0, 0, w, h, "#90e0ef");
+          spawnStitchSlash(w, 0, 0, h, "#c1121f");
+          spawnRingEffect(w / 2, h / 2, w * 1.1, "#c1121f");
+          spawnBurstParticles(w / 2, h / 2, 16, "#ffd166");
+          spawnTextEffect(w / 2, h * 0.42, "💥 特大クロス消去！！", "#ffd166");
+          flashColor = "#ffffff";
+          flashAlpha = 0.7;
+          screenShakeTimer = 0.5;
+
           const hugeTargets = tsums.filter((t) => !t.tsumData.isBomb);
           removeBodies(hugeTargets.slice(0, Math.floor(hugeTargets.length * 0.85)), false);
 
           setTimeout(() => {
             isSkillAnimating = false;
             updateGameHUD();
-          }, 600);
-        }, 550);
-      } else {
-        setTimeout(() => {
-          isSkillAnimating = false;
-          updateGameHUD();
-        }, 400);
-      }
-    }, 550);
+          }, 550);
+        } else {
+          setTimeout(() => {
+            isSkillAnimating = false;
+            updateGameHUD();
+          }, 250);
+        }
+      });
+    }, 350);
     return;
   }
 
@@ -1367,7 +1652,7 @@ function triggerSkill() {
     triggerSkillCutin("メリークリスマス！");
   } else if (myTsum.skillType === "cabbage") {
     triggerSkillCutin("キャベツ消去！");
-    removeBodies(tsums.filter((t) => !t.tsumData.isBomb).slice(0, 14 + sl * 2), false);
+    executeAnimatedRandomClear(tsums.filter((t) => !t.tsumData.isBomb).slice(0, 14 + sl * 2), "🥬", "#52b788");
   } else if (myTsum.skillType === "snowman") {
     triggerSkillCutin("雪だるま出現！");
     removeBodies(tsums.filter((t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.55) < TSUM_RADIUS * (3.2 + sl * 0.4)), false);
@@ -1398,7 +1683,8 @@ function triggerSkill() {
     removeBodies(tsums.filter((t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.58) < TSUM_RADIUS * (3.0 + sl * 0.35)), false);
   } else if (myTsum.skillType === "random") {
     triggerSkillCutin("ランダム消去！");
-    removeBodies(tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5).slice(0, 7 + sl * 2), false);
+    const targets = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5).slice(0, 7 + sl * 2);
+    executeAnimatedRandomClear(targets, "✨", "#ffd166");
   }
 
   updateGameHUD();
@@ -1463,8 +1749,13 @@ function tryAddToChain(hit) {
 
   const last = chain[chain.length - 1];
   const maxDist = sallyActive ? 9999 : TSUM_RADIUS * 3.8;
-  if (Math.hypot(hit.position.x - last.position.x, hit.position.y - last.position.y) <= maxDist) {
+  const dist = Math.hypot(hit.position.x - last.position.x, hit.position.y - last.position.y);
+  if (dist <= maxDist) {
     chain.push(hit);
+    if (sallyActive && dist > TSUM_RADIUS * 3.2) {
+      spawnStitchSlash(last.position.x, last.position.y, hit.position.x, hit.position.y, "#c1121f");
+      spawnRingEffect(hit.position.x, hit.position.y, TSUM_RADIUS * 1.6, "#90e0ef");
+    }
   }
 }
 
@@ -1529,11 +1820,11 @@ function onPointerUp() {
     } else if (charId === "chernabog" && chernabogActive) {
       executeChernabogChain(chain);
     } else if (sallyActive) {
-      executeAroundChain(chain, 2.5, "#64dfdf");
+      executeAroundChain(chain, 2.5, "#90e0ef", true);
     } else if (namineActive && (charId === "namine" || charId === "sora")) {
-      executeAroundChain(chain, 2.7, "#f28482");
+      executeAroundChain(chain, 2.7, "#f28482", false);
     } else if (maleficentActive) {
-      executeAroundChain(chain, 2.5, "#9d4edd");
+      executeAroundChain(chain, 2.5, "#9d4edd", false);
     } else {
       removeBodies(chain, true);
     }
@@ -1553,19 +1844,28 @@ window.addEventListener("touchend", onPointerUp);
 // =========================================================
 function loop() {
   if (!gameRunning) return;
+  animTime += 0.08;
   if (!gamePaused) Engine.update(engine, 1000 / 60);
   render();
   requestAnimationFrame(loop);
 }
 
 function render() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+
+  if (screenShakeTimer > 0) {
+    const sx = (Math.random() - 0.5) * 10;
+    const sy = (Math.random() - 0.5) * 10;
+    ctx.translate(sx, sy);
+  }
+
+  ctx.clearRect(-20, -20, canvas.width + 40, canvas.height + 40);
 
   if (chernabogActive) {
     ctx.fillStyle = "rgba(43, 16, 85, 0.45)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   } else if (sallyActive) {
-    ctx.fillStyle = "rgba(100, 223, 223, 0.22)";
+    ctx.fillStyle = "rgba(144, 224, 239, 0.2)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   } else if (namineActive) {
     ctx.fillStyle = "rgba(242, 132, 130, 0.25)";
@@ -1579,15 +1879,15 @@ function render() {
     const { x, y } = b.position;
     const { isBomb, isFlame, char, radius } = b.tsumData;
     const selected = chain.includes(b);
+    const isLocked = lockedTargets.includes(b);
 
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(b.angle);
 
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-
     if (isBomb) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
       ctx.fillStyle = "#222";
       ctx.fill();
       ctx.lineWidth = 3;
@@ -1598,6 +1898,8 @@ function render() {
       ctx.textBaseline = "middle";
       ctx.fillText("💣", 0, 2);
     } else if (isFlame) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
       ctx.fillStyle = "#ff4d6d";
       ctx.fill();
       ctx.lineWidth = 5;
@@ -1610,30 +1912,94 @@ function render() {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("🔥", 0, 2);
+    } else if (char && char.customDraw === "jack") {
+      drawJackFace(ctx, radius);
+      if (selected) {
+        ctx.strokeStyle = "#ff006e";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (char && char.customDraw === "sally") {
+      drawSallyFace(ctx, radius);
+      if (selected) {
+        ctx.strokeStyle = "#90e0ef";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
       ctx.fillStyle = char.color;
       ctx.fill();
       ctx.lineWidth = selected ? 5 : 3;
-      ctx.strokeStyle = selected ? "#ff006e" : char.borderColor;
+      ctx.strokeStyle = selected ? (sallyActive ? "#90e0ef" : "#ff006e") : char.borderColor;
       ctx.stroke();
-      ctx.font = `${Math.floor(radius * (char.isPair ? 0.8 : 1.15))}px sans-serif`;
+      ctx.font = `${Math.floor(radius * 1.15)}px sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(char.isPair ? `${char.emoji}${char.subEmoji}` : char.emoji, 0, 2);
+      ctx.fillText(char.emoji, 0, 2);
     }
     ctx.restore();
+
+    if (selected && sallyActive) {
+      ctx.save();
+      ctx.strokeStyle = "#c1121f";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(x, y, radius + 6 + Math.sin(animTime * 2) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (isLocked) {
+      ctx.save();
+      ctx.strokeStyle = "#ff9f1c";
+      ctx.lineWidth = 5;
+      ctx.shadowColor = "#ff9f1c";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(x, y, radius + 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = "900 18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🎯", x, y - radius * 0.7);
+      ctx.restore();
+    }
   });
 
+  // チェーンの線描画
   if (chain.length >= 2) {
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(chain[0].position.x, chain[0].position.y);
     for (let i = 1; i < chain.length; i++) ctx.lineTo(chain[i].position.x, chain[i].position.y);
-    ctx.strokeStyle = sallyActive ? "rgba(100, 223, 223, 0.95)" : chernabogActive ? "rgba(199, 125, 255, 0.9)" : "rgba(255, 255, 255, 0.9)";
-    ctx.lineWidth = 10;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.stroke();
+
+    if (sallyActive) {
+      ctx.strokeStyle = "#90e0ef";
+      ctx.lineWidth = 10;
+      ctx.shadowColor = "#90e0ef";
+      ctx.shadowBlur = 14;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+
+      ctx.strokeStyle = "#c1121f";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([8, 8]);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = chernabogActive ? "rgba(199, 125, 255, 0.9)" : "rgba(255, 255, 255, 0.9)";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1651,6 +2017,41 @@ function render() {
       ctx.lineWidth = 5;
       ctx.stroke();
       ctx.restore();
+    } else if (ef.type === "stitch_line") {
+      ef.alpha -= 0.035;
+      if (ef.alpha <= 0) { effects.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = ef.alpha;
+      ctx.strokeStyle = ef.color;
+      ctx.lineWidth = 7;
+      ctx.setLineDash([12, 8]);
+      ctx.shadowColor = ef.color;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(ef.x1, ef.y1);
+      ctx.lineTo(ef.x2, ef.y2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (ef.type === "particle") {
+      ef.x += ef.vx;
+      ef.y += ef.vy;
+      ef.vy += 0.15;
+      ef.alpha -= 0.035;
+      if (ef.alpha <= 0) { effects.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = ef.alpha;
+      if (ef.emoji) {
+        ctx.font = "20px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(ef.emoji, ef.x, ef.y);
+      } else {
+        ctx.fillStyle = ef.color;
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, ef.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     } else if (ef.type === "text") {
       ef.y += ef.vy;
       ef.alpha -= 0.025;
@@ -1667,19 +2068,30 @@ function render() {
     }
   }
 
+  if (flashAlpha > 0) {
+    ctx.save();
+    ctx.globalAlpha = flashAlpha;
+    ctx.fillStyle = flashColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    flashAlpha = Math.max(0, flashAlpha - 0.04);
+  }
+
   if (skillBannerTimer > 0) {
     ctx.save();
-    ctx.fillStyle = `rgba(20, 0, 40, ${Math.min(0.75, skillBannerTimer)})`;
+    ctx.fillStyle = `rgba(20, 0, 40, ${Math.min(0.8, skillBannerTimer)})`;
     ctx.fillRect(0, canvas.height * 0.35, canvas.width, 96);
     ctx.font = "900 28px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#fff";
-    ctx.shadowColor = sallyActive ? "#64dfdf" : "#c77dff";
+    ctx.shadowColor = sallyActive ? "#90e0ef" : "#c77dff";
     ctx.shadowBlur = 18;
     ctx.fillText(skillBannerText, canvas.width / 2, canvas.height * 0.35 + 48);
     ctx.restore();
   }
+
+  ctx.restore();
 }
 
 // =========================================================
