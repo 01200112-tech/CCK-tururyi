@@ -1,7 +1,7 @@
 // =========================================================
 // ツム（キャラクター）データ一覧
 // ・初期マイツム：闇夜の魔神チェルナボーグ
-// ・セレクトボックス：全12種類
+// ・クリスマスセレボ：全12種類
 // =========================================================
 const TSUM_CHARACTERS = [
   // --- 初期マイツム（セレボ外） ---
@@ -20,7 +20,7 @@ const TSUM_CHARACTERS = [
     baseScore: 150
   },
 
-  // --- セレクトボックス 目玉・強ツム枠（4体） ---
+  // --- クリスマスセレボ 目玉・強ツム枠（4体） ---
   {
     id: "gaston",
     name: "ガストン",
@@ -215,7 +215,8 @@ const SORA_CHAR = {
 };
 
 const GACHA_COST = 3000;
-const SAVE_KEY = "cck_tsum_save_v3"; // v3にしてアカウント完全初期化！
+const ITEM_5TO4_COST = 1800; // 本家と同じ 5→4 アイテム価格
+const SAVE_KEY = "cck_tsum_save_v3";
 
 // 原作準拠のスキルレベルアップ必要累計体数（SL1:1, SL2:2, SL3:4, SL4:8, SL5:16, SL6:32）
 const SKILL_TOTAL_REQ = [0, 1, 2, 4, 8, 16, 32];
@@ -236,14 +237,15 @@ function calcSkillInfo(totalCopies) {
 }
 
 // =========================================================
-// セーブデータ管理（初期化済み）
+// セーブデータ管理
 // =========================================================
 function loadSave() {
   const defaultSave = {
-    coins: 30000, // セレボを10回引けるくらいからスタート（変えたければここをいじってね）
+    coins: 30000,
     gems: 10,
     myTsumId: "chernabog",
-    copies: { chernabog: 1 } // 所持「体数」で管理
+    copies: { chernabog: 1 },
+    use5to4: false
   };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -260,6 +262,7 @@ let saveData = loadSave();
 function persistSave() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
   updateHeaderUI();
+  update5to4ButtonUI();
 }
 
 function getCharById(id) {
@@ -296,7 +299,14 @@ function showScreen(name) {
   Object.values(screens).forEach((s) => s.classList.remove("active"));
   screens[name].classList.add("active");
   document.getElementById("top-bar").style.display = name === "game" ? "none" : "flex";
-  if (name === "home") renderHomeMyTsum();
+  if (name === "home") {
+    renderHomeMyTsum();
+    ensure5to4Button();
+    ensureChristmasHomeBanner();
+  }
+  if (name === "gacha") {
+    ensureChristmasGachaBanner();
+  }
   if (name === "select") renderSelectGrid();
   updateHeaderUI();
 }
@@ -304,6 +314,75 @@ function showScreen(name) {
 function updateHeaderUI() {
   document.getElementById("coin-count").textContent = saveData.coins.toLocaleString();
   document.getElementById("gem-count").textContent = saveData.gems.toLocaleString();
+}
+
+function ensure5to4Button() {
+  let btn = document.getElementById("btn-toggle-5to4");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "btn-toggle-5to4";
+    btn.style.cssText =
+      "display:block;margin:10px auto 0;padding:10px 18px;border-radius:20px;font-weight:900;font-size:14px;cursor:pointer;border:2px solid #ffd166;transition:0.2s;";
+    btn.addEventListener("click", () => {
+      saveData.use5to4 = !saveData.use5to4;
+      persistSave();
+    });
+    const playBtn = document.getElementById("btn-play");
+    if (playBtn && playBtn.parentNode) {
+      playBtn.parentNode.insertBefore(btn, playBtn.nextSibling);
+    }
+  }
+  update5to4ButtonUI();
+}
+
+function update5to4ButtonUI() {
+  const btn = document.getElementById("btn-toggle-5to4");
+  if (!btn) return;
+  if (saveData.use5to4) {
+    btn.style.background = "linear-gradient(135deg, #ff9f1c, #ff006e)";
+    btn.style.color = "#fff";
+    btn.textContent = `🎫 5→4アイテム：ON (${ITEM_5TO4_COST.toLocaleString()}コイン)`;
+  } else {
+    btn.style.background = "rgba(0,0,0,0.45)";
+    btn.style.color = "#ffd166";
+    btn.textContent = `🎫 5→4アイテム：OFF (${ITEM_5TO4_COST.toLocaleString()}コイン)`;
+  }
+}
+
+function ensureChristmasHomeBanner() {
+  let banner = document.getElementById("xmas-home-banner");
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "xmas-home-banner";
+    banner.style.cssText =
+      "text-align:center;background:linear-gradient(90deg,#c1121f,#2b9348);color:#fff;font-weight:900;font-size:13px;padding:6px 12px;border-radius:12px;margin:8px auto 12px;max-width:280px;border:2px solid #ffd166;box-shadow:0 2px 8px rgba(0,0,0,0.3);";
+    banner.textContent = "🎄 クリスマスセレボ開催中！（全12種）";
+    const gachaBtn = document.getElementById("btn-open-gacha");
+    if (gachaBtn && gachaBtn.parentNode) {
+      gachaBtn.parentNode.insertBefore(banner, gachaBtn);
+    }
+  }
+}
+
+function ensureChristmasGachaBanner() {
+  let banner = document.getElementById("xmas-gacha-banner");
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "xmas-gacha-banner";
+    banner.style.cssText =
+      "text-align:center;background:linear-gradient(135deg,#c1121f,#1b4332);color:#fff;padding:10px 14px;border-radius:14px;margin:10px auto;max-width:320px;border:2px solid #ffd166;";
+    banner.innerHTML = `
+      <div style="font-weight:900;font-size:16px;color:#ffd166;">🎄 クリスマスセレボ 🎅</div>
+      <div style="font-size:12px;margin-top:4px;line-height:1.4;">
+        全12種類ピックアップ！<br>
+        目玉：ガストン / ナミネ / キャベツミッキー / 邪悪な妖精マレフィセント
+      </div>
+    `;
+    const drawBtn = document.getElementById("btn-draw-gacha");
+    if (drawBtn && drawBtn.parentNode) {
+      drawBtn.parentNode.insertBefore(banner, drawBtn);
+    }
+  }
 }
 
 function renderHomeMyTsum() {
@@ -346,7 +425,7 @@ function renderSelectGrid() {
 }
 
 // =========================================================
-// セレクトボックス（12種類）ガチャ処理
+// クリスマスセレボ（12種類）ガチャ処理
 // =========================================================
 function drawGacha() {
   if (saveData.coins < GACHA_COST) {
@@ -382,6 +461,7 @@ function drawGacha() {
   const resEl = document.getElementById("gacha-result");
   resEl.classList.remove("hidden");
   resEl.innerHTML = `
+    <div style="font-size:12px;font-weight:bold;color:#c1121f;">🎄 クリスマスセレボ 🎄</div>
     <div style="font-size:14px;font-weight:bold;color:#e76f51;">${badge} [${picked.rarity}]</div>
     <div class="gacha-emoji">${picked.emoji}</div>
     <div style="font-size:20px;font-weight:900;">${picked.name}</div>
@@ -495,11 +575,13 @@ function buildWalls() {
   World.add(world, walls);
 }
 
+// 5→4アイテム対応：ONならサブツム3体（合計4種）、OFFならサブツム4体（合計5種）
 function chooseActivePool() {
   const myTsum = getCharById(saveData.myTsumId);
   const others = TSUM_CHARACTERS.filter((c) => c.id !== myTsum.id);
   const shuffled = [...others].sort(() => Math.random() - 0.5);
-  activePool = [myTsum, ...shuffled.slice(0, 4)];
+  const subCount = saveData.use5to4 ? 3 : 4;
+  activePool = [myTsum, ...shuffled.slice(0, subCount)];
 }
 
 function getNormalTsumCount() {
@@ -523,9 +605,8 @@ function spawnTsum(kind = "normal", xPos = null, yPos = null, forcedChar = null)
     if (chernabogActive) {
       charData = Math.random() < 0.65 ? SPIRIT_CHAR : myTsum;
     } else if (gastonActive) {
-      // ガストン：SL6で100%マイツム出現
       const rate = sl >= 6 ? 1.0 : 0.4 + (sl - 1) * 0.12;
-      charData = Math.random() < rate ? myTsum : activePool[1 + Math.floor(Math.random() * 4)];
+      charData = Math.random() < rate ? myTsum : activePool[1 + Math.floor(Math.random() * (activePool.length - 1))];
     } else if (namineActive) {
       charData = Math.random() < 0.5 ? SORA_CHAR : myTsum;
     } else {
@@ -583,6 +664,18 @@ function refillTsums() {
 }
 
 function startGame() {
+  // 5→4アイテムがONならコインを消費（足りなければ自動OFF）
+  if (saveData.use5to4) {
+    if (saveData.coins >= ITEM_5TO4_COST) {
+      saveData.coins -= ITEM_5TO4_COST;
+      persistSave();
+    } else {
+      alert("コインが足りないため、5→4アイテムはOFFでスタートするよ！");
+      saveData.use5to4 = false;
+      persistSave();
+    }
+  }
+
   showScreen("game");
   resizeCanvas();
 
@@ -627,6 +720,10 @@ function startGame() {
   populateInitialTsums();
   ensureGameCoinHUD();
   updateGameHUD();
+
+  if (saveData.use5to4) {
+    triggerSkillCutin("5→4 アイテム発動！");
+  }
 
   if (timerInterval) clearInterval(timerInterval);
   timerInterval = setInterval(gameTick, 100);
@@ -756,9 +853,6 @@ function calcCoinsEarned(clearedCount) {
   return 16 + (clearedCount - 10) * 5;
 }
 
-// =========================================================
-// つながっている炎をすべて集めるヘルパー
-// =========================================================
 function collectConnectedFlames(startFlames) {
   const visited = new Set();
   const queue = [...startFlames];
@@ -807,7 +901,6 @@ function removeBodies(bodiesToRemove, isChainBonus = false, flameBonusCount = 0)
   const gainedScore = Math.floor(count * 120 * (1 + combo * 0.05) * feverMult * chainMult);
   score += gainedScore;
 
-  // コイン計算（稼ぎにくく調整済み）
   const baseCoin = calcCoinsEarned(count);
   const flameBonus = flameBonusCount > 0 ? Math.min(20, flameBonusCount * 3) : 0;
   earnedCoins += baseCoin + flameBonus;
@@ -1020,7 +1113,6 @@ function findTsumAt(x, y, radiusMultiplier = 1.45) {
 function isSameChainGroup(a, b) {
   if (!a || !b) return false;
   if (a === b) return true;
-  // ナミネスキル中は、ナミネとソラを一緒に消せる
   if (namineActive) {
     const ok = ["namine", "sora"];
     if (ok.includes(a) && ok.includes(b)) return true;
@@ -1061,7 +1153,6 @@ function onPointerDown(e) {
     return;
   }
 
-  // サンタジャック：スキル中は1タップで同じツムがまとまって消える
   if (santaJackActive && hit.tsumData.char) {
     const cid = hit.tsumData.char.id;
     const same = tsums.filter((t) => !t.tsumData.isBomb && !t.tsumData.isFlame && t.tsumData.char && t.tsumData.char.id === cid).slice(0, 6);
