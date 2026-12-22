@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CCK TSUM</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- 物理エンジン Matter.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- 共通ヘッダー（ホーム・ガチャ・マイツム画面で表示） -->
+    <header id="top-bar">
+      <div class="stat-pill">💰 <span id="coin-count">10000</span></div>
+      <div class="stat-pill">💎 <span id="gem-count">10</span></div>
+    </header>
+
+    <!-- ホーム画面 -->
+    <section id="screen-home" class="screen active">
+      <div class="logo-area">
+        <h1>CCK TSUM</h1>
+        <p class="subtitle">オリジナル ツムツム風パズル</p>
+      </div>
+      <div id="home-my-tsum" class="my-tsum-preview"></div>
+      <div class="menu-buttons">
+        <button id="btn-play" class="btn-primary">プレイ！</button>
+        <div class="sub-buttons">
+          <button id="btn-open-gacha" class="btn-secondary">ガチャ</button>
+          <button id="btn-open-select" class="btn-secondary">マイツム</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ゲームプレイ画面 -->
+    <section id="screen-game" class="screen">
+      <div id="game-hud">
+        <div class="hud-left">
+          <div class="hud-label">TIME</div>
+          <div id="hud-time">60</div>
+        </div>
+        <div class="hud-center">
+          <div id="hud-score">0</div>
+          <div id="hud-combo"></div>
+        </div>
+        <div class="hud-right">
+          <button id="btn-pause" class="btn-small">⏸</button>
+        </div>
+      </div>
+
+      <!-- フィーバーゲージ -->
+      <div id="fever-bar-wrap">
+        <div id="fever-bar"></div>
+        <span id="fever-text">FEVER</span>
+      </div>
+
+      <!-- パズル盤面 -->
+      <div id="canvas-wrap">
+        <canvas id="game-canvas"></canvas>
+        <div id="effect-layer"></div>
+      </div>
+
+      <!-- 下部アクションバー（スキルボタン・シャッフル） -->
+      <div id="game-controls">
+        <button id="btn-skill" class="skill-btn" disabled>
+          <div class="skill-gauge-bg">
+            <div id="skill-gauge-fill"></div>
+          </div>
+          <span id="skill-btn-label">SKILL</span>
+        </button>
+        <button id="btn-shuffle" class="circle-btn" title="シャッフル">🔀</button>
+      </div>
+    </section>
+
+    <!-- ガチャ画面 -->
+    <section id="screen-gacha" class="screen">
+      <h2>プレミアムガチャ</h2>
+      <div class="gacha-banner">
+        <p>1回 <strong>3000</strong> コイン</p>
+      </div>
+      <div id="gacha-result" class="gacha-result hidden"></div>
+      <div class="menu-buttons">
+        <button id="btn-draw-gacha" class="btn-primary">ガチャを引く！</button>
+        <button class="btn-secondary btn-back-home">もどる</button>
+      </div>
+    </section>
+
+    <!-- マイツム選択画面 -->
+    <section id="screen-select" class="screen">
+      <h2>マイツム選択</h2>
+      <div id="tsum-grid" class="tsum-grid"></div>
+      <div class="menu-buttons">
+        <button class="btn-secondary btn-back-home">もどる</button>
+      </div>
+    </section>
+
+    <!-- リザルト画面 -->
+    <section id="screen-result" class="screen">
+      <h2>RESULT</h2>
+      <div class="result-card">
+        <div class="result-row">
+          <span>SCORE</span>
+          <strong id="result-score">0</strong>
+        </div>
+        <div class="result-row">
+          <span>MAX COMBO</span>
+          <strong id="result-combo">0</strong>
+        </div>
+        <div class="result-row">
+          <span>GET COINS</span>
+          <strong id="result-coins">+0</strong>
+        </div>
+      </div>
+      <div class="menu-buttons">
+        <button id="btn-retry" class="btn-primary">もういちど</button>
+        <button class="btn-secondary btn-back-home">ホームへ</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- キャラデータ → ゲーム本体の順で読み込む -->
+  <script src="characters.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
