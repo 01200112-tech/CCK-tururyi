@@ -2,9 +2,10 @@
 // ツム（キャラクター）データ一覧
 // ・初期マイツム：闇夜の魔神チェルナボーグ
 // ・クリスマスセレボ：全12種類
+// ・プレミアムBOX：大当たり枠「ジャック＆サリー」＋常駐10種
 // =========================================================
 const TSUM_CHARACTERS = [
-  // --- 初期マイツム（セレボ外） ---
+  // --- 初期マイツム ---
   {
     id: "chernabog",
     name: "闇夜の魔神チェルナボーグ",
@@ -12,15 +13,15 @@ const TSUM_CHARACTERS = [
     color: "#2b1055",
     borderColor: "#b5179e",
     rarity: "SSR",
-    inSelectBox: false,
+    box: "none",
     gachaWeight: 0,
     skillName: "少しの間2種類だけになるよ！",
     skillType: "chernabog",
-    skillCharge: 20, // SL1: 20 -> SL6: 15
+    skillCharge: 20,
     baseScore: 150
   },
 
-  // --- クリスマスセレボ 目玉・強ツム枠（4体） ---
+  // --- クリスマスセレボ（全12種） ---
   {
     id: "gaston",
     name: "ガストン",
@@ -28,7 +29,7 @@ const TSUM_CHARACTERS = [
     color: "#d62828",
     borderColor: "#ffb703",
     rarity: "SSR",
-    inSelectBox: true,
+    box: "xmas",
     gachaWeight: 6,
     skillName: "少しの間マイツムだけが出るよ！",
     skillType: "gaston",
@@ -42,7 +43,7 @@ const TSUM_CHARACTERS = [
     color: "#fefae0",
     borderColor: "#f28482",
     rarity: "SSR",
-    inSelectBox: true,
+    box: "xmas",
     gachaWeight: 6,
     skillName: "一緒に消せるツムが出て周囲を消すよ！",
     skillType: "namine",
@@ -56,7 +57,7 @@ const TSUM_CHARACTERS = [
     color: "#52b788",
     borderColor: "#1b4332",
     rarity: "SSR",
-    inSelectBox: true,
+    box: "xmas",
     gachaWeight: 6,
     skillName: "キャベツを発生させてまとめて消すよ！",
     skillType: "cabbage",
@@ -70,15 +71,13 @@ const TSUM_CHARACTERS = [
     color: "#1d3557",
     borderColor: "#9d4edd",
     rarity: "SSR",
-    inSelectBox: true,
+    box: "xmas",
     gachaWeight: 6,
     skillName: "つなげたツムのまわりも消すよ！",
     skillType: "maleficent",
-    skillCharge: 21, // SL1: 21 -> SL6: 19
+    skillCharge: 21,
     baseScore: 150
   },
-
-  // --- クリスマス・冬枠（2体） ---
   {
     id: "santa_jack",
     name: "サンタジャック",
@@ -86,7 +85,7 @@ const TSUM_CHARACTERS = [
     color: "#e63946",
     borderColor: "#f1faee",
     rarity: "SR",
-    inSelectBox: true,
+    box: "xmas",
     gachaWeight: 8,
     skillName: "少しの間タップだけで消えるよ！",
     skillType: "santa_jack",
@@ -100,15 +99,13 @@ const TSUM_CHARACTERS = [
     color: "#90e0ef",
     borderColor: "#0077b6",
     rarity: "SR",
-    inSelectBox: true,
+    box: "xmas",
     gachaWeight: 8,
     skillName: "雪だるまを出して周囲を消すよ！",
     skillType: "snowman",
     skillCharge: 13,
     baseScore: 130
   },
-
-  // --- 恒常・ハズレ枠（6体） ---
   {
     id: "mickey",
     name: "ミッキー",
@@ -116,7 +113,7 @@ const TSUM_CHARACTERS = [
     color: "#333333",
     borderColor: "#e63946",
     rarity: "N",
-    inSelectBox: true,
+    box: "xmas",
     gachaWeight: 10,
     skillName: "画面中央のツムをまとめて消すよ！",
     skillType: "center",
@@ -130,7 +127,7 @@ const TSUM_CHARACTERS = [
     color: "#f4a261",
     borderColor: "#2a9d8f",
     rarity: "N",
-    inSelectBox: true,
+    box: "xmas",
     gachaWeight: 10,
     skillName: "横ライン状にツムを消すよ！",
     skillType: "horizontal",
@@ -144,7 +141,7 @@ const TSUM_CHARACTERS = [
     color: "#457b9d",
     borderColor: "#2a9d8f",
     rarity: "N",
-    inSelectBox: true,
+    box: "xmas",
     gachaWeight: 10,
     skillName: "ランダムでツムを消すよ！",
     skillType: "random",
@@ -158,7 +155,7 @@ const TSUM_CHARACTERS = [
     color: "#ffffff",
     borderColor: "#1d3557",
     rarity: "N",
-    inSelectBox: true,
+    box: "xmas",
     gachaWeight: 10,
     skillName: "ランダムで数個ツムを消すよ！",
     skillType: "random",
@@ -172,7 +169,7 @@ const TSUM_CHARACTERS = [
     color: "#ffccd5",
     borderColor: "#ff4d6d",
     rarity: "N",
-    inSelectBox: true,
+    box: "xmas",
     gachaWeight: 10,
     skillName: "少しの間サブツムをドナルドにするよ！",
     skillType: "daisy",
@@ -186,12 +183,171 @@ const TSUM_CHARACTERS = [
     color: "#c7f9cc",
     borderColor: "#57cc99",
     rarity: "R",
-    inSelectBox: true,
+    box: "xmas",
     gachaWeight: 10,
     skillName: "横ライン状にツムを消すよ！",
     skillType: "horizontal",
     skillCharge: 14,
     baseScore: 115
+  },
+
+  // --- プレミアムBOX（大当たり枠＋常駐10種） ---
+  {
+    id: "jack_sally",
+    name: "ジャック＆サリー",
+    emoji: "💀",
+    subEmoji: "🪡",
+    color: "#1a1a2e",
+    borderColor: "#e94560",
+    rarity: "PAIR",
+    isPair: true,
+    box: "premium",
+    gachaWeight: 4, // 大当たり枠！
+    skillName: "ジャック:ランダム消去 / サリー:離れてもつながり周囲消去",
+    skillType: "jack_sally",
+    skillCharge: 18, // ジャック側
+    subSkillCharge: 20, // サリー側
+    baseScore: 160
+  },
+  {
+    id: "stitch",
+    name: "スティッチ",
+    emoji: "👽",
+    color: "#0096c7",
+    borderColor: "#023e8a",
+    rarity: "R",
+    box: "premium",
+    gachaWeight: 10,
+    skillName: "縦ライン状にツムを消すよ！",
+    skillType: "vertical",
+    skillCharge: 14,
+    baseScore: 115
+  },
+  {
+    id: "mike",
+    name: "マイク",
+    emoji: "🟢",
+    color: "#80ed99",
+    borderColor: "#38a3a5",
+    rarity: "R",
+    box: "premium",
+    gachaWeight: 10,
+    skillName: "縦ライン状にツムを消すよ！",
+    skillType: "vertical",
+    skillCharge: 15,
+    baseScore: 115
+  },
+  {
+    id: "woody",
+    name: "ウッディ",
+    emoji: "🤠",
+    color: "#ffd166",
+    borderColor: "#b5651d",
+    rarity: "R",
+    box: "premium",
+    gachaWeight: 10,
+    skillName: "画面中央のツムをまとめて消すよ！",
+    skillType: "center",
+    skillCharge: 16,
+    baseScore: 115
+  },
+  {
+    id: "buzz",
+    name: "バズ・ライトイヤー",
+    emoji: "🚀",
+    color: "#e9ecef",
+    borderColor: "#7209b7",
+    rarity: "R",
+    box: "premium",
+    gachaWeight: 10,
+    skillName: "十字状にツムを消すよ！",
+    skillType: "cross",
+    skillCharge: 14,
+    baseScore: 115
+  },
+  {
+    id: "ariel",
+    name: "アリエル",
+    emoji: "🧜‍♀️",
+    color: "#ff758f",
+    borderColor: "#2ec4b6",
+    rarity: "R",
+    box: "premium",
+    gachaWeight: 10,
+    skillName: "サークル状にツムを消すよ！",
+    skillType: "center",
+    skillCharge: 14,
+    baseScore: 120
+  },
+  {
+    id: "belle",
+    name: "ベル",
+    emoji: "🌹",
+    color: "#ffe66d",
+    borderColor: "#f77f00",
+    rarity: "R",
+    box: "premium",
+    gachaWeight: 10,
+    skillName: "ハート状にツムを消すよ！",
+    skillType: "center",
+    skillCharge: 15,
+    baseScore: 120
+  },
+  {
+    id: "beast",
+    name: "野獣",
+    emoji: "🦁",
+    color: "#9c6644",
+    borderColor: "#ffb703",
+    rarity: "SR",
+    box: "premium",
+    gachaWeight: 8,
+    skillName: "斜めライン状にツムを消すよ！",
+    skillType: "diagonal",
+    skillCharge: 22,
+    baseScore: 135
+  },
+  {
+    id: "elsa",
+    name: "エルサ",
+    emoji: "🧊",
+    color: "#caf0f8",
+    borderColor: "#00b4d8",
+    rarity: "SR",
+    box: "premium",
+    gachaWeight: 8,
+    skillName: "下部のツムを凍らせて消すよ！",
+    skillType: "bottom",
+    skillCharge: 13,
+    baseScore: 125
+  },
+  {
+    id: "anna",
+    name: "アナ",
+    emoji: "🌻",
+    color: "#ffccd5",
+    borderColor: "#0077b6",
+    rarity: "R",
+    box: "premium",
+    gachaWeight: 10,
+    skillName: "一緒に消せるエルサを出すよ！",
+    skillType: "namine",
+    skillCharge: 15,
+    baseScore: 115
+  },
+  {
+    id: "peter_pan",
+    name: "ピーター・パン",
+    emoji: "🍃",
+    color: "#70e000",
+    borderColor: "#008000",
+    rarity: "R",
+    box: "premium",
+    gachaWeight: 10,
+    skillName: "縦ライン状にツムを消すよ！",
+    skillType: "vertical",
+    skillCharge: 14,
+    baseScore: 120
   }
 ];
 
@@ -215,16 +371,14 @@ const SORA_CHAR = {
 };
 
 const GACHA_COST = 3000;
-const ITEM_5TO4_COST = 1800; // 本家と同じ 5→4 アイテム価格
+const ITEM_5TO4_COST = 1800;
 const SAVE_KEY = "cck_tsum_save_v3";
 
-// 原作準拠のスキルレベルアップ必要累計体数（SL1:1, SL2:2, SL3:4, SL4:8, SL5:16, SL6:32）
+// 原作準拠のスキルレベルアップ必要累計体数
 const SKILL_TOTAL_REQ = [0, 1, 2, 4, 8, 16, 32];
 
 function calcSkillInfo(totalCopies) {
-  if (!totalCopies || totalCopies <= 0) {
-    return { lv: 0, pct: 0, nextNeed: 1 };
-  }
+  if (!totalCopies || totalCopies <= 0) return { lv: 0, pct: 0, nextNeed: 1 };
   let lv = 1;
   for (let i = 1; i <= 6; i++) {
     if (totalCopies >= SKILL_TOTAL_REQ[i]) lv = i;
@@ -258,6 +412,7 @@ function loadSave() {
 }
 
 let saveData = loadSave();
+let currentGachaBox = "xmas"; // "xmas" or "premium"
 
 function persistSave() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
@@ -275,12 +430,9 @@ function getMyTsumSkillLevel() {
 }
 
 function getRequiredCharge(charData, sl) {
-  if (charData.skillType === "chernabog") {
-    return Math.max(15, 21 - sl); // SL1:20 -> SL6:15
-  }
-  if (charData.skillType === "maleficent") {
-    return Math.max(19, 22 - Math.ceil(sl / 2)); // SL1:21 -> SL6:19
-  }
+  if (charData.skillType === "chernabog") return Math.max(15, 21 - sl);
+  if (charData.skillType === "maleficent") return Math.max(19, 22 - Math.ceil(sl / 2));
+  if (charData.skillType === "diagonal") return Math.max(14, 22 - sl); // 野獣
   return charData.skillCharge;
 }
 
@@ -305,7 +457,8 @@ function showScreen(name) {
     ensureChristmasHomeBanner();
   }
   if (name === "gacha") {
-    ensureChristmasGachaBanner();
+    ensureGachaBoxTabs();
+    renderGachaBanner();
   }
   if (name === "select") renderSelectGrid();
   updateHeaderUI();
@@ -328,9 +481,7 @@ function ensure5to4Button() {
       persistSave();
     });
     const playBtn = document.getElementById("btn-play");
-    if (playBtn && playBtn.parentNode) {
-      playBtn.parentNode.insertBefore(btn, playBtn.nextSibling);
-    }
+    if (playBtn && playBtn.parentNode) playBtn.parentNode.insertBefore(btn, playBtn.nextSibling);
   }
   update5to4ButtonUI();
 }
@@ -355,33 +506,66 @@ function ensureChristmasHomeBanner() {
     banner = document.createElement("div");
     banner.id = "xmas-home-banner";
     banner.style.cssText =
-      "text-align:center;background:linear-gradient(90deg,#c1121f,#2b9348);color:#fff;font-weight:900;font-size:13px;padding:6px 12px;border-radius:12px;margin:8px auto 12px;max-width:280px;border:2px solid #ffd166;box-shadow:0 2px 8px rgba(0,0,0,0.3);";
-    banner.textContent = "🎄 クリスマスセレボ開催中！（全12種）";
+      "text-align:center;background:linear-gradient(90deg,#c1121f,#2b9348);color:#fff;font-weight:900;font-size:13px;padding:6px 12px;border-radius:12px;margin:8px auto 12px;max-width:290px;border:2px solid #ffd166;box-shadow:0 2px 8px rgba(0,0,0,0.3);";
+    banner.textContent = "🎄 クリスマスセレボ / 🎁 プレミアムBOX開催中";
     const gachaBtn = document.getElementById("btn-open-gacha");
-    if (gachaBtn && gachaBtn.parentNode) {
-      gachaBtn.parentNode.insertBefore(banner, gachaBtn);
-    }
+    if (gachaBtn && gachaBtn.parentNode) gachaBtn.parentNode.insertBefore(banner, gachaBtn);
   }
 }
 
-function ensureChristmasGachaBanner() {
+function ensureGachaBoxTabs() {
+  if (document.getElementById("gacha-box-tabs")) return;
+  const wrap = document.createElement("div");
+  wrap.id = "gacha-box-tabs";
+  wrap.style.cssText = "display:flex;gap:8px;justify-content:center;margin:8px auto 6px;max-width:340px;";
+  wrap.innerHTML = `
+    <button id="tab-xmas" style="flex:1;padding:8px;border-radius:12px;font-weight:900;cursor:pointer;border:2px solid #ffd166;">🎄 クリスマスセレボ</button>
+    <button id="tab-premium" style="flex:1;padding:8px;border-radius:12px;font-weight:900;cursor:pointer;border:2px solid #90e0ef;">🎁 プレミアムBOX</button>
+  `;
+  const drawBtn = document.getElementById("btn-draw-gacha");
+  if (drawBtn && drawBtn.parentNode) drawBtn.parentNode.insertBefore(wrap, drawBtn);
+
+  document.getElementById("tab-xmas").addEventListener("click", () => {
+    currentGachaBox = "xmas";
+    document.getElementById("gacha-result").classList.add("hidden");
+    renderGachaBanner();
+  });
+  document.getElementById("tab-premium").addEventListener("click", () => {
+    currentGachaBox = "premium";
+    document.getElementById("gacha-result").classList.add("hidden");
+    renderGachaBanner();
+  });
+}
+
+function renderGachaBanner() {
   let banner = document.getElementById("xmas-gacha-banner");
   if (!banner) {
     banner = document.createElement("div");
     banner.id = "xmas-gacha-banner";
     banner.style.cssText =
-      "text-align:center;background:linear-gradient(135deg,#c1121f,#1b4332);color:#fff;padding:10px 14px;border-radius:14px;margin:10px auto;max-width:320px;border:2px solid #ffd166;";
-    banner.innerHTML = `
-      <div style="font-weight:900;font-size:16px;color:#ffd166;">🎄 クリスマスセレボ 🎅</div>
-      <div style="font-size:12px;margin-top:4px;line-height:1.4;">
-        全12種類ピックアップ！<br>
-        目玉：ガストン / ナミネ / キャベツミッキー / 邪悪な妖精マレフィセント
-      </div>
-    `;
+      "text-align:center;color:#fff;padding:10px 14px;border-radius:14px;margin:8px auto 12px;max-width:330px;border:2px solid #ffd166;";
     const drawBtn = document.getElementById("btn-draw-gacha");
-    if (drawBtn && drawBtn.parentNode) {
-      drawBtn.parentNode.insertBefore(banner, drawBtn);
-    }
+    if (drawBtn && drawBtn.parentNode) drawBtn.parentNode.insertBefore(banner, drawBtn);
+  }
+
+  const tabXmas = document.getElementById("tab-xmas");
+  const tabPremium = document.getElementById("tab-premium");
+  if (currentGachaBox === "xmas") {
+    if (tabXmas) { tabXmas.style.background = "#c1121f"; tabXmas.style.color = "#fff"; }
+    if (tabPremium) { tabPremium.style.background = "rgba(0,0,0,0.4)"; tabPremium.style.color = "#ccc"; }
+    banner.style.background = "linear-gradient(135deg,#c1121f,#1b4332)";
+    banner.innerHTML = `
+      <div style="font-weight:900;font-size:15px;color:#ffd166;">🎄 クリスマスセレボ（全12種）</div>
+      <div style="font-size:11px;margin-top:4px;line-height:1.4;">目玉：ガストン / ナミネ / キャベツミッキー / 邪悪な妖精マレフィセント</div>
+    `;
+  } else {
+    if (tabXmas) { tabXmas.style.background = "rgba(0,0,0,0.4)"; tabXmas.style.color = "#ccc"; }
+    if (tabPremium) { tabPremium.style.background = "#0077b6"; tabPremium.style.color = "#fff"; }
+    banner.style.background = "linear-gradient(135deg,#1a1a2e,#0f3460)";
+    banner.innerHTML = `
+      <div style="font-weight:900;font-size:15px;color:#90e0ef;">🎁 プレミアムBOX（全11種）</div>
+      <div style="font-size:11px;margin-top:4px;line-height:1.4;">大当たり：<b>ジャック＆サリー（ペアツム）</b><br>常駐10種：スティッチ / 野獣 / エルサ / アナ ほか</div>
+    `;
   }
 }
 
@@ -390,8 +574,9 @@ function renderHomeMyTsum() {
   const el = document.getElementById("home-my-tsum");
   el.style.background = c.color;
   el.style.borderColor = c.borderColor;
-  const darkBg = ["chernabog", "gaston", "jaku_maleficent", "mickey", "goofy", "santa_jack"].includes(c.id);
-  el.innerHTML = `<div>${c.emoji}</div><span class="name" style="color:${darkBg ? "#fff" : "#333"};text-align:center;padding:0 6px;">${c.name}</span>`;
+  const darkBg = ["chernabog", "gaston", "jaku_maleficent", "mickey", "goofy", "santa_jack", "jack_sally", "stitch", "beast"].includes(c.id);
+  const emojiHtml = c.isPair ? `${c.emoji}${c.subEmoji}` : c.emoji;
+  el.innerHTML = `<div>${emojiHtml}</div><span class="name" style="color:${darkBg ? "#fff" : "#333"};text-align:center;padding:0 6px;">${c.name}</span>`;
 }
 
 function renderSelectGrid() {
@@ -402,14 +587,9 @@ function renderSelectGrid() {
     const info = calcSkillInfo(copies);
     const card = document.createElement("div");
     card.className = "tsum-card" + (copies === 0 ? " locked" : "") + (saveData.myTsumId === c.id ? " selected" : "");
-    const statusText =
-      copies === 0
-        ? "未所持"
-        : info.lv >= 6
-          ? `SL.MAX / ${c.rarity}`
-          : `SL.${info.lv} (${info.pct}%)`;
+    const statusText = copies === 0 ? "未所持" : info.lv >= 6 ? `SL.MAX / ${c.rarity}` : `SL.${info.lv} (${info.pct}%)`;
     card.innerHTML = `
-      <div class="emoji">${c.emoji}</div>
+      <div class="emoji">${c.isPair ? c.emoji + c.subEmoji : c.emoji}</div>
       <div class="name">${c.name}</div>
       <div class="lv">${statusText}</div>
     `;
@@ -425,7 +605,7 @@ function renderSelectGrid() {
 }
 
 // =========================================================
-// クリスマスセレボ（12種類）ガチャ処理
+// ガチャ処理（セレボ / プレミアムBOX切り替え）
 // =========================================================
 function drawGacha() {
   if (saveData.coins < GACHA_COST) {
@@ -434,7 +614,7 @@ function drawGacha() {
   }
   saveData.coins -= GACHA_COST;
 
-  const pool = TSUM_CHARACTERS.filter((c) => c.inSelectBox);
+  const pool = TSUM_CHARACTERS.filter((c) => c.box === currentGachaBox);
   const totalWeight = pool.reduce((sum, c) => sum + c.gachaWeight, 0);
   let r = Math.random() * totalWeight;
   let picked = pool[0];
@@ -461,17 +641,17 @@ function drawGacha() {
   const resEl = document.getElementById("gacha-result");
   resEl.classList.remove("hidden");
   resEl.innerHTML = `
-    <div style="font-size:12px;font-weight:bold;color:#c1121f;">🎄 クリスマスセレボ 🎄</div>
+    <div style="font-size:12px;font-weight:bold;color:${currentGachaBox === "xmas" ? "#c1121f" : "#0077b6"};">${currentGachaBox === "xmas" ? "🎄 クリスマスセレボ" : "🎁 プレミアムBOX"}</div>
     <div style="font-size:14px;font-weight:bold;color:#e76f51;">${badge} [${picked.rarity}]</div>
-    <div class="gacha-emoji">${picked.emoji}</div>
+    <div class="gacha-emoji">${picked.isPair ? picked.emoji + picked.subEmoji : picked.emoji}</div>
     <div style="font-size:20px;font-weight:900;">${picked.name}</div>
-    <div style="font-size:13px;color:#555;margin-top:4px;">${picked.skillName}</div>
+    <div style="font-size:12px;color:#555;margin-top:4px;">${picked.skillName}</div>
     <div style="font-size:12px;color:#888;margin-top:2px;">SL.${newInfo.lv} (${newInfo.lv >= 6 ? "MAX" : newInfo.pct + "%"})</div>
   `;
 }
 
 // =========================================================
-// ゲーム画面上部に「今稼いでいるコイン数」を自動生成
+// ゲーム画面HUD自動生成（コイン数＋ペアツムの2つ目のスキルボタン）
 // =========================================================
 function ensureGameCoinHUD() {
   let el = document.getElementById("hud-game-coins");
@@ -482,21 +662,35 @@ function ensureGameCoinHUD() {
       "position:absolute;top:10px;right:12px;background:rgba(0,0,0,0.55);color:#ffd166;font-weight:900;font-size:15px;padding:4px 10px;border-radius:14px;z-index:20;pointer-events:none;border:1px solid rgba(255,209,102,0.5);";
     const gameScreen = document.getElementById("screen-game");
     if (gameScreen) {
-      if (getComputedStyle(gameScreen).position === "static") {
-        gameScreen.style.position = "relative";
-      }
+      if (getComputedStyle(gameScreen).position === "static") gameScreen.style.position = "relative";
       gameScreen.appendChild(el);
     }
   }
   return el;
 }
 
+function ensureSubSkillButton() {
+  let btn = document.getElementById("btn-sub-skill");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "btn-sub-skill";
+    btn.style.cssText =
+      "display:none;position:absolute;bottom:78px;left:12px;width:72px;height:72px;border-radius:50%;font-weight:900;font-size:12px;border:3px solid #64dfdf;background:#16213e;color:#fff;z-index:20;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.5);";
+    btn.addEventListener("click", triggerSallySkill);
+    const gameScreen = document.getElementById("screen-game");
+    if (gameScreen) gameScreen.appendChild(btn);
+  }
+  const myTsum = getCharById(saveData.myTsumId);
+  btn.style.display = myTsum.isPair ? "block" : "none";
+}
+
 // =========================================================
-// 演出エフェクト管理
+// 演出エフェクト & 時間停止フラグ
 // =========================================================
 let effects = [];
 let skillBannerTimer = 0;
 let skillBannerText = "";
+let isSkillAnimating = false; // 演出中は時間が止まる！
 
 function spawnRingEffect(x, y, maxR, color = "#ffbe0b") {
   effects.push({ type: "ring", x, y, r: 10, maxR, alpha: 1, color });
@@ -506,9 +700,9 @@ function spawnTextEffect(x, y, text, color = "#fff") {
   effects.push({ type: "text", x, y, text, alpha: 1, color, vy: -1.4 });
 }
 
-function triggerSkillCutin(text) {
+function triggerSkillCutin(text, durationSec = 1.1) {
   skillBannerText = text;
-  skillBannerTimer = 1.1;
+  skillBannerTimer = durationSec;
 }
 
 // =========================================================
@@ -538,6 +732,7 @@ let feverGauge = 0;
 let isFever = false;
 let feverTimeLeft = 0;
 let skillGauge = 0;
+let subSkillGauge = 0; // サリー側ゲージ
 let earnedCoins = 0;
 
 // 各種スキル状態
@@ -551,6 +746,8 @@ let maleficentActive = false;
 let maleficentTimeLeft = 0;
 let santaJackActive = false;
 let santaJackTimeLeft = 0;
+let sallyActive = false; // サリー：全種類が離れてもつながる＋周囲巻き込み
+let sallyTimeLeft = 0;
 
 let TSUM_RADIUS = 28;
 const MAX_TSUMS = 45;
@@ -575,7 +772,6 @@ function buildWalls() {
   World.add(world, walls);
 }
 
-// 5→4アイテム対応：ONならサブツム3体（合計4種）、OFFならサブツム4体（合計5種）
 function chooseActivePool() {
   const myTsum = getCharById(saveData.myTsumId);
   const others = TSUM_CHARACTERS.filter((c) => c.id !== myTsum.id);
@@ -621,13 +817,7 @@ function spawnTsum(kind = "normal", xPos = null, yPos = null, forcedChar = null)
     density: 0.003
   });
 
-  body.tsumData = {
-    isBomb,
-    isFlame,
-    char: charData,
-    radius
-  };
-
+  body.tsumData = { isBomb, isFlame, char: charData, radius };
   tsums.push(body);
   World.add(world, body);
   return body;
@@ -658,13 +848,11 @@ function populateInitialTsums() {
 function refillTsums() {
   const missing = MAX_TSUMS - getNormalTsumCount();
   for (let i = 0; i < missing; i++) {
-    const spawnY = -TSUM_RADIUS - i * (TSUM_RADIUS * 1.6);
-    spawnTsum("normal", null, spawnY);
+    spawnTsum("normal", null, -TSUM_RADIUS - i * (TSUM_RADIUS * 1.6));
   }
 }
 
 function startGame() {
-  // 5→4アイテムがONならコインを消費（足りなければ自動OFF）
   if (saveData.use5to4) {
     if (saveData.coins >= ITEM_5TO4_COST) {
       saveData.coins -= ITEM_5TO4_COST;
@@ -690,17 +878,14 @@ function startGame() {
   isDragging = false;
   gameRunning = true;
   gamePaused = false;
+  isSkillAnimating = false;
 
-  chernabogActive = false;
-  chernabogTimeLeft = 0;
-  gastonActive = false;
-  gastonTimeLeft = 0;
-  namineActive = false;
-  namineTimeLeft = 0;
-  maleficentActive = false;
-  maleficentTimeLeft = 0;
-  santaJackActive = false;
-  santaJackTimeLeft = 0;
+  chernabogActive = false; chernabogTimeLeft = 0;
+  gastonActive = false; gastonTimeLeft = 0;
+  namineActive = false; namineTimeLeft = 0;
+  maleficentActive = false; maleficentTimeLeft = 0;
+  santaJackActive = false; santaJackTimeLeft = 0;
+  sallyActive = false; sallyTimeLeft = 0;
   skillBannerTimer = 0;
   document.body.classList.remove("fever");
 
@@ -713,17 +898,17 @@ function startGame() {
   isFever = false;
   feverTimeLeft = 0;
   skillGauge = 0;
+  subSkillGauge = 0;
   earnedCoins = 0;
 
   chooseActivePool();
   buildWalls();
   populateInitialTsums();
   ensureGameCoinHUD();
+  ensureSubSkillButton();
   updateGameHUD();
 
-  if (saveData.use5to4) {
-    triggerSkillCutin("5→4 アイテム発動！");
-  }
+  if (saveData.use5to4) triggerSkillCutin("5→4 アイテム発動！", 0.9);
 
   if (timerInterval) clearInterval(timerInterval);
   timerInterval = setInterval(gameTick, 100);
@@ -733,8 +918,15 @@ function startGame() {
 function gameTick() {
   if (!gameRunning || gamePaused) return;
 
-  timeLeft = Math.max(0, timeLeft - 0.1);
   if (skillBannerTimer > 0) skillBannerTimer = Math.max(0, skillBannerTimer - 0.1);
+
+  // スキル演出中は時間を完全に止める！
+  if (isSkillAnimating) {
+    updateGameHUD();
+    return;
+  }
+
+  timeLeft = Math.max(0, timeLeft - 0.1);
 
   if (chernabogActive) {
     chernabogTimeLeft = Math.max(0, chernabogTimeLeft - 0.1);
@@ -748,10 +940,7 @@ function gameTick() {
       });
     }
   }
-  if (gastonActive) {
-    gastonTimeLeft = Math.max(0, gastonTimeLeft - 0.1);
-    if (gastonTimeLeft <= 0) gastonActive = false;
-  }
+  if (gastonActive) { gastonTimeLeft = Math.max(0, gastonTimeLeft - 0.1); if (gastonTimeLeft <= 0) gastonActive = false; }
   if (namineActive) {
     namineTimeLeft = Math.max(0, namineTimeLeft - 0.1);
     if (namineTimeLeft <= 0) {
@@ -764,14 +953,9 @@ function gameTick() {
       });
     }
   }
-  if (maleficentActive) {
-    maleficentTimeLeft = Math.max(0, maleficentTimeLeft - 0.1);
-    if (maleficentTimeLeft <= 0) maleficentActive = false;
-  }
-  if (santaJackActive) {
-    santaJackTimeLeft = Math.max(0, santaJackTimeLeft - 0.1);
-    if (santaJackTimeLeft <= 0) santaJackActive = false;
-  }
+  if (maleficentActive) { maleficentTimeLeft = Math.max(0, maleficentTimeLeft - 0.1); if (maleficentTimeLeft <= 0) maleficentActive = false; }
+  if (santaJackActive) { santaJackTimeLeft = Math.max(0, santaJackTimeLeft - 0.1); if (santaJackTimeLeft <= 0) santaJackActive = false; }
+  if (sallyActive) { sallyTimeLeft = Math.max(0, sallyTimeLeft - 0.1); if (sallyTimeLeft <= 0) sallyActive = false; }
 
   if (comboTimer > 0) {
     comboTimer -= 0.1;
@@ -820,9 +1004,27 @@ function updateGameHUD() {
   const pct = Math.min(100, (skillGauge / req) * 100);
   document.getElementById("skill-gauge-fill").style.width = `${pct}%`;
   const skillBtn = document.getElementById("btn-skill");
-  skillBtn.disabled = skillGauge < req;
+  skillBtn.disabled = skillGauge < req || isSkillAnimating;
 
-  if (chernabogActive) {
+  if (myTsum.isPair) {
+    document.getElementById("skill-btn-label").textContent = skillGauge >= req ? "💀 JACK READY!" : `💀 ${Math.floor(pct)}%`;
+    const subBtn = document.getElementById("btn-sub-skill");
+    if (subBtn) {
+      const subReq = myTsum.subSkillCharge || 20;
+      const subPct = Math.min(100, (subSkillGauge / subReq) * 100);
+      subBtn.disabled = subSkillGauge < subReq || isSkillAnimating;
+      subBtn.style.background = sallyActive
+        ? "linear-gradient(135deg,#00b4d8,#9d4edd)"
+        : subSkillGauge >= subReq
+          ? "linear-gradient(135deg,#00b4d8,#e94560)"
+          : "#16213e";
+      subBtn.innerHTML = sallyActive
+        ? `🪡<br>${sallyTimeLeft.toFixed(1)}s`
+        : subSkillGauge >= subReq
+          ? `🪡<br>READY!`
+          : `🪡<br>${Math.floor(subPct)}%`;
+    }
+  } else if (chernabogActive) {
     document.getElementById("skill-btn-label").textContent = `😈 ${chernabogTimeLeft.toFixed(1)}s`;
   } else if (gastonActive) {
     document.getElementById("skill-btn-label").textContent = `💪 ${gastonTimeLeft.toFixed(1)}s`;
@@ -839,7 +1041,7 @@ function updateGameHUD() {
 }
 
 // =========================================================
-// 本家準拠の渋めコイン計算テーブル
+// コイン計算（渋め本家準拠）
 // =========================================================
 function calcCoinsEarned(clearedCount) {
   if (clearedCount <= 3) return 0;
@@ -873,7 +1075,7 @@ function collectConnectedFlames(startFlames) {
 }
 
 // =========================================================
-// 消去・ボム・炎・スキル処理
+// 消去・スキル処理
 // =========================================================
 function removeBodies(bodiesToRemove, isChainBonus = false, flameBonusCount = 0) {
   if (bodiesToRemove.length === 0) return;
@@ -883,9 +1085,7 @@ function removeBodies(bodiesToRemove, isChainBonus = false, flameBonusCount = 0)
   let myTsumCleared = 0;
 
   unique.forEach((b) => {
-    if (b.tsumData && b.tsumData.char && b.tsumData.char.id === myTsum.id) {
-      myTsumCleared++;
-    }
+    if (b.tsumData && b.tsumData.char && b.tsumData.char.id === myTsum.id) myTsumCleared++;
     spawnRingEffect(b.position.x, b.position.y, TSUM_RADIUS * 1.9, b.tsumData.isFlame ? "#ff4d6d" : "#ffd166");
     World.remove(world, b);
     tsums = tsums.filter((t) => t !== b);
@@ -906,9 +1106,14 @@ function removeBodies(bodiesToRemove, isChainBonus = false, flameBonusCount = 0)
   earnedCoins += baseCoin + flameBonus;
 
   const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
-  const inTimeSkill = chernabogActive || gastonActive || namineActive || maleficentActive || santaJackActive;
-  const chargeAdd = inTimeSkill ? Math.floor(myTsumCleared * 0.3) : myTsumCleared;
+  const inTimeSkill = chernabogActive || gastonActive || namineActive || maleficentActive || santaJackActive || sallyActive;
+  const chargeAdd = inTimeSkill ? Math.floor(myTsumCleared * 0.4) : myTsumCleared;
   skillGauge = Math.min(req, skillGauge + chargeAdd);
+
+  if (myTsum.isPair) {
+    const subReq = myTsum.subSkillCharge || 20;
+    subSkillGauge = Math.min(subReq, subSkillGauge + Math.max(1, Math.floor(count * 0.35)));
+  }
 
   if (!isFever) {
     feverGauge = Math.min(100, feverGauge + count * 3.5);
@@ -924,9 +1129,7 @@ function removeBodies(bodiesToRemove, isChainBonus = false, flameBonusCount = 0)
   const last = unique[unique.length - 1];
   spawnTextEffect(last.position.x, last.position.y - 10, `${count}消去! +${gainedScore.toLocaleString()}`, "#fff3b0");
 
-  if (isChainBonus && count >= 7) {
-    spawnTsum("bomb", last.position.x, last.position.y);
-  }
+  if (isChainBonus && count >= 7) spawnTsum("bomb", last.position.x, last.position.y);
 
   refillTsums();
   updateGameHUD();
@@ -953,15 +1156,11 @@ function popFlameTap(flameBody) {
 function executeChernabogChain(chainBodies) {
   let targets = new Set(chainBodies);
   let startFlames = [];
-
   chainBodies.forEach((b) => {
-    const bx = b.position.x;
-    const by = b.position.y;
-    spawnRingEffect(bx, by, TSUM_RADIUS * 3.4, "#c77dff");
-
+    spawnRingEffect(b.position.x, b.position.y, TSUM_RADIUS * 3.4, "#c77dff");
     tsums.forEach((t) => {
       if (t.tsumData.isBomb) return;
-      if (Math.hypot(t.position.x - bx, t.position.y - by) <= TSUM_RADIUS * 2.9) {
+      if (Math.hypot(t.position.x - b.position.x, t.position.y - b.position.y) <= TSUM_RADIUS * 2.9) {
         targets.add(t);
         if (t.tsumData.isFlame) startFlames.push(t);
       }
@@ -976,13 +1175,10 @@ function executeChernabogChain(chainBodies) {
       spawnRingEffect(f.position.x, f.position.y, TSUM_RADIUS * 4.0, "#ff006e");
       tsums.forEach((t2) => {
         if (t2.tsumData.isBomb) return;
-        if (Math.hypot(t2.position.x - f.position.x, t2.position.y - f.position.y) <= TSUM_RADIUS * 3.2) {
-          targets.add(t2);
-        }
+        if (Math.hypot(t2.position.x - f.position.x, t2.position.y - f.position.y) <= TSUM_RADIUS * 3.2) targets.add(t2);
       });
     });
   }
-
   removeBodies(Array.from(targets), true, allConnectedFlames.length);
 }
 
@@ -992,24 +1188,85 @@ function executeAroundChain(chainBodies, radiusMult = 2.6, color = "#ffbe0b") {
     spawnRingEffect(b.position.x, b.position.y, TSUM_RADIUS * radiusMult, color);
     tsums.forEach((t) => {
       if (t.tsumData.isBomb) return;
-      if (Math.hypot(t.position.x - b.position.x, t.position.y - b.position.y) <= TSUM_RADIUS * radiusMult) {
-        targets.add(t);
-      }
+      if (Math.hypot(t.position.x - b.position.x, t.position.y - b.position.y) <= TSUM_RADIUS * radiusMult) targets.add(t);
     });
   });
   removeBodies(Array.from(targets), true);
 }
 
+// =========================================================
+// ジャック＆サリー：サリー側スキル（離れてもつながる＋周囲巻き込み）
+// =========================================================
+function triggerSallySkill() {
+  const myTsum = getCharById(saveData.myTsumId);
+  if (!myTsum.isPair || !gameRunning || isSkillAnimating) return;
+  const subReq = myTsum.subSkillCharge || 20;
+  if (subSkillGauge < subReq) return;
+
+  const sl = getMyTsumSkillLevel();
+  subSkillGauge = 0;
+  isSkillAnimating = true; // 演出中は時間が止まる！
+  triggerSkillCutin("🪡 サリーの魔法！", 1.0);
+  spawnRingEffect(canvas.width / 2, canvas.height / 2, canvas.width * 0.75, "#64dfdf");
+  updateGameHUD();
+
+  setTimeout(() => {
+    isSkillAnimating = false;
+    sallyActive = true;
+    sallyTimeLeft = 4.5 + (sl - 1) * 0.7; // SL1:4.5s -> SL6:8.0s
+    updateGameHUD();
+  }, 1000);
+}
+
+// =========================================================
+// メインスキル発動（ジャック＆サリーの重ねがけ＋時間停止演出含む）
+// =========================================================
 function triggerSkill() {
   const myTsum = getCharById(saveData.myTsumId);
   const sl = getMyTsumSkillLevel();
   const req = getRequiredCharge(myTsum, sl);
-  if (skillGauge < req || !gameRunning) return;
+  if (skillGauge < req || !gameRunning || isSkillAnimating) return;
   skillGauge = 0;
 
   const w = canvas.width;
   const h = canvas.height;
 
+  // --- ジャック＆サリー：ジャック側スキル（ランダム消去 / サリー中はランダム＋特大消去！） ---
+  if (myTsum.skillType === "jack_sally") {
+    isSkillAnimating = true; // 演出中は時間が止まる！
+    const isCombo = sallyActive;
+    triggerSkillCutin(isCombo ? "💀🪡 クロススキル発動！" : "💀 ジャックのサプライズ！", isCombo ? 2.0 : 1.3);
+    updateGameHUD();
+
+    // ステップ1：ランダム消去
+    setTimeout(() => {
+      const pool = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5);
+      removeBodies(pool.slice(0, 10 + sl * 2), false);
+
+      if (isCombo) {
+        // ステップ2（サリースキル中のみ）：特大消去！！
+        setTimeout(() => {
+          spawnRingEffect(w / 2, h / 2, w * 0.9, "#e94560");
+          spawnTextEffect(w / 2, h * 0.42, "💥 特大消去！！", "#ffd166");
+          const hugeTargets = tsums.filter((t) => !t.tsumData.isBomb);
+          removeBodies(hugeTargets.slice(0, Math.floor(hugeTargets.length * 0.85)), false);
+
+          setTimeout(() => {
+            isSkillAnimating = false;
+            updateGameHUD();
+          }, 600);
+        }, 550);
+      } else {
+        setTimeout(() => {
+          isSkillAnimating = false;
+          updateGameHUD();
+        }, 400);
+      }
+    }, 550);
+    return;
+  }
+
+  // --- その他のツムのスキル ---
   if (myTsum.skillType === "chernabog") {
     chernabogActive = true;
     chernabogTimeLeft = 4.0 + (sl - 1) * 0.8;
@@ -1043,39 +1300,45 @@ function triggerSkill() {
     triggerSkillCutin("メリークリスマス！");
   } else if (myTsum.skillType === "cabbage") {
     triggerSkillCutin("キャベツ消去！");
-    const targets = tsums.filter((t) => !t.tsumData.isBomb).slice(0, 14 + sl * 2);
-    removeBodies(targets, false);
+    removeBodies(tsums.filter((t) => !t.tsumData.isBomb).slice(0, 14 + sl * 2), false);
   } else if (myTsum.skillType === "snowman") {
     triggerSkillCutin("雪だるま出現！");
-    const targets = tsums.filter((t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.55) < TSUM_RADIUS * (3.2 + sl * 0.4));
-    removeBodies(targets, false);
+    removeBodies(tsums.filter((t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.55) < TSUM_RADIUS * (3.2 + sl * 0.4)), false);
   } else if (myTsum.skillType === "daisy") {
     triggerSkillCutin("ドナルド変化！");
     const donald = getCharById("donald");
-    const cands = tsums.filter((t) => !t.tsumData.isBomb && t.tsumData.char && t.tsumData.char.id !== myTsum.id).slice(0, 5 + sl);
-    cands.forEach((t) => {
+    tsums.filter((t) => !t.tsumData.isBomb && t.tsumData.char && t.tsumData.char.id !== myTsum.id).slice(0, 5 + sl).forEach((t) => {
       t.tsumData.char = donald;
       spawnRingEffect(t.position.x, t.position.y, TSUM_RADIUS * 1.8, "#ffccd5");
     });
   } else if (myTsum.skillType === "horizontal") {
     triggerSkillCutin("横ライン消去！");
-    const targets = tsums.filter((t) => !t.tsumData.isBomb && Math.abs(t.position.y - h * 0.55) < TSUM_RADIUS * (1.8 + sl * 0.3));
-    removeBodies(targets, false);
+    removeBodies(tsums.filter((t) => !t.tsumData.isBomb && Math.abs(t.position.y - h * 0.55) < TSUM_RADIUS * (1.8 + sl * 0.3)), false);
+  } else if (myTsum.skillType === "vertical") {
+    triggerSkillCutin("縦ライン消去！");
+    removeBodies(tsums.filter((t) => !t.tsumData.isBomb && Math.abs(t.position.x - w * 0.5) < TSUM_RADIUS * (1.8 + sl * 0.3)), false);
+  } else if (myTsum.skillType === "cross") {
+    triggerSkillCutin("十字消去！");
+    removeBodies(tsums.filter((t) => !t.tsumData.isBomb && (Math.abs(t.position.x - w * 0.5) < TSUM_RADIUS * 1.6 || Math.abs(t.position.y - h * 0.55) < TSUM_RADIUS * 1.6)), false);
+  } else if (myTsum.skillType === "diagonal") {
+    triggerSkillCutin("斜め消去！");
+    removeBodies(tsums.filter((t) => !t.tsumData.isBomb && Math.abs((t.position.x / w) - (1 - t.position.y / h)) < 0.22 + sl * 0.02), false);
+  } else if (myTsum.skillType === "bottom") {
+    triggerSkillCutin("フリーズ消去！");
+    removeBodies(tsums.filter((t) => !t.tsumData.isBomb && t.position.y > h * (0.72 - sl * 0.03)), false);
   } else if (myTsum.skillType === "center") {
     triggerSkillCutin("中央消去！");
-    const targets = tsums.filter((t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.58) < TSUM_RADIUS * (3.0 + sl * 0.35));
-    removeBodies(targets, false);
+    removeBodies(tsums.filter((t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.58) < TSUM_RADIUS * (3.0 + sl * 0.35)), false);
   } else if (myTsum.skillType === "random") {
     triggerSkillCutin("ランダム消去！");
-    const pool = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5);
-    removeBodies(pool.slice(0, 7 + sl * 2), false);
+    removeBodies(tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5).slice(0, 7 + sl * 2), false);
   }
 
   updateGameHUD();
 }
 
 function shuffleTsums() {
-  if (!gameRunning) return;
+  if (!gameRunning || isSkillAnimating) return;
   tsums.forEach((b) => {
     Body.applyForce(b, b.position, {
       x: (Math.random() - 0.5) * 0.08,
@@ -1132,26 +1395,22 @@ function tryAddToChain(hit) {
   if (chain.includes(hit)) return;
 
   const last = chain[chain.length - 1];
-  if (Math.hypot(hit.position.x - last.position.x, hit.position.y - last.position.y) <= TSUM_RADIUS * 3.8) {
+  // サリースキル中は「同じツム同士ならどんなに離れていてもつながる！」
+  const maxDist = sallyActive ? 9999 : TSUM_RADIUS * 3.8;
+  if (Math.hypot(hit.position.x - last.position.x, hit.position.y - last.position.y) <= maxDist) {
     chain.push(hit);
   }
 }
 
 function onPointerDown(e) {
-  if (!gameRunning || gamePaused) return;
+  if (!gameRunning || gamePaused || isSkillAnimating) return;
   const pos = getPointerPos(e);
   lastPointerPos = pos;
   const hit = findTsumAt(pos.x, pos.y, 1.35);
   if (!hit) return;
 
-  if (hit.tsumData.isBomb) {
-    explodeBomb(hit);
-    return;
-  }
-  if (hit.tsumData.isFlame) {
-    popFlameTap(hit);
-    return;
-  }
+  if (hit.tsumData.isBomb) { explodeBomb(hit); return; }
+  if (hit.tsumData.isFlame) { popFlameTap(hit); return; }
 
   if (santaJackActive && hit.tsumData.char) {
     const cid = hit.tsumData.char.id;
@@ -1165,7 +1424,7 @@ function onPointerDown(e) {
 }
 
 function onPointerMove(e) {
-  if (!isDragging || !gameRunning || gamePaused) return;
+  if (!isDragging || !gameRunning || gamePaused || isSkillAnimating) return;
   e.preventDefault();
   const pos = getPointerPos(e);
 
@@ -1203,6 +1462,9 @@ function onPointerUp() {
       spawnTextEffect(last.position.x, last.position.y - 18, `🔥 ${chain.length}個が炎に変化！`, "#ffbe0b");
     } else if (charId === "chernabog" && chernabogActive) {
       executeChernabogChain(chain);
+    } else if (sallyActive) {
+      // サリースキル中：つなげた周りも巻き込んで消す！
+      executeAroundChain(chain, 2.5, "#64dfdf");
     } else if (namineActive && (charId === "namine" || charId === "sora")) {
       executeAroundChain(chain, 2.7, "#f28482");
     } else if (maleficentActive) {
@@ -1217,7 +1479,6 @@ function onPointerUp() {
 canvas.addEventListener("mousedown", onPointerDown);
 canvas.addEventListener("mousemove", onPointerMove);
 window.addEventListener("mouseup", onPointerUp);
-
 canvas.addEventListener("touchstart", onPointerDown, { passive: false });
 canvas.addEventListener("touchmove", onPointerMove, { passive: false });
 window.addEventListener("touchend", onPointerUp);
@@ -1237,6 +1498,9 @@ function render() {
 
   if (chernabogActive) {
     ctx.fillStyle = "rgba(43, 16, 85, 0.45)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  } else if (sallyActive) {
+    ctx.fillStyle = "rgba(100, 223, 223, 0.22)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   } else if (namineActive) {
     ctx.fillStyle = "rgba(242, 132, 130, 0.25)";
@@ -1287,10 +1551,10 @@ function render() {
       ctx.lineWidth = selected ? 5 : 3;
       ctx.strokeStyle = selected ? "#ff006e" : char.borderColor;
       ctx.stroke();
-      ctx.font = `${Math.floor(radius * 1.15)}px sans-serif`;
+      ctx.font = `${Math.floor(radius * (char.isPair ? 0.8 : 1.15))}px sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(char.emoji, 0, 2);
+      ctx.fillText(char.isPair ? `${char.emoji}${char.subEmoji}` : char.emoji, 0, 2);
     }
     ctx.restore();
   });
@@ -1299,10 +1563,8 @@ function render() {
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(chain[0].position.x, chain[0].position.y);
-    for (let i = 1; i < chain.length; i++) {
-      ctx.lineTo(chain[i].position.x, chain[i].position.y);
-    }
-    ctx.strokeStyle = chernabogActive ? "rgba(199, 125, 255, 0.9)" : "rgba(255, 255, 255, 0.9)";
+    for (let i = 1; i < chain.length; i++) ctx.lineTo(chain[i].position.x, chain[i].position.y);
+    ctx.strokeStyle = sallyActive ? "rgba(100, 223, 223, 0.95)" : chernabogActive ? "rgba(199, 125, 255, 0.9)" : "rgba(255, 255, 255, 0.9)";
     ctx.lineWidth = 10;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -1315,10 +1577,7 @@ function render() {
     if (ef.type === "ring") {
       ef.r += (ef.maxR - ef.r) * 0.18;
       ef.alpha -= 0.05;
-      if (ef.alpha <= 0) {
-        effects.splice(i, 1);
-        continue;
-      }
+      if (ef.alpha <= 0) { effects.splice(i, 1); continue; }
       ctx.save();
       ctx.globalAlpha = ef.alpha;
       ctx.beginPath();
@@ -1330,10 +1589,7 @@ function render() {
     } else if (ef.type === "text") {
       ef.y += ef.vy;
       ef.alpha -= 0.025;
-      if (ef.alpha <= 0) {
-        effects.splice(i, 1);
-        continue;
-      }
+      if (ef.alpha <= 0) { effects.splice(i, 1); continue; }
       ctx.save();
       ctx.globalAlpha = ef.alpha;
       ctx.font = "900 18px sans-serif";
@@ -1348,15 +1604,15 @@ function render() {
 
   if (skillBannerTimer > 0) {
     ctx.save();
-    ctx.fillStyle = `rgba(20, 0, 40, ${Math.min(0.65, skillBannerTimer)})`;
-    ctx.fillRect(0, canvas.height * 0.35, canvas.width, 90);
-    ctx.font = "900 32px sans-serif";
+    ctx.fillStyle = `rgba(20, 0, 40, ${Math.min(0.75, skillBannerTimer)})`;
+    ctx.fillRect(0, canvas.height * 0.35, canvas.width, 96);
+    ctx.font = "900 28px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#fff";
-    ctx.shadowColor = "#c77dff";
+    ctx.shadowColor = sallyActive ? "#64dfdf" : "#c77dff";
     ctx.shadowBlur = 18;
-    ctx.fillText(skillBannerText, canvas.width / 2, canvas.height * 0.35 + 45);
+    ctx.fillText(skillBannerText, canvas.width / 2, canvas.height * 0.35 + 48);
     ctx.restore();
   }
 }
