@@ -1,557 +1,6 @@
-// =========================================================
-// ツム（キャラクター）データ一覧
-// ・初期マイツム：闇夜の魔神チェルナボーグ
-// ・クリスマスセレボ：全12種類
-// ・プレミアムBOX：大当たり枠「ジャック＆サリー」＋常駐10種
-// =========================================================
-const TSUM_CHARACTERS = [
-  // --- 初期マイツム ---
-  {
-    id: "chernabog",
-    name: "闇夜の魔神チェルナボーグ",
-    emoji: "😈",
-    color: "#2b1055",
-    borderColor: "#b5179e",
-    rarity: "SSR",
-    box: "none",
-    gachaWeight: 0,
-    skillName: "少しの間2種類だけになるよ！",
-    skillType: "chernabog",
-    skillCharge: 20,
-    baseScore: 150
-  },
-
-  // --- クリスマスセレボ（全12種） ---
-  {
-    id: "gaston",
-    name: "ガストン",
-    emoji: "💪",
-    color: "#d62828",
-    borderColor: "#ffb703",
-    rarity: "SSR",
-    box: "xmas",
-    gachaWeight: 6,
-    skillName: "少しの間マイツムだけが出るよ！",
-    skillType: "gaston",
-    skillCharge: 20,
-    baseScore: 140
-  },
-  {
-    id: "namine",
-    name: "ナミネ",
-    emoji: "🌸",
-    color: "#fefae0",
-    borderColor: "#f28482",
-    rarity: "SSR",
-    box: "xmas",
-    gachaWeight: 6,
-    skillName: "一緒に消せるツムが出て周囲を消すよ！",
-    skillType: "namine",
-    skillCharge: 14,
-    baseScore: 145
-  },
-  {
-    id: "cabbage_mickey",
-    name: "キャベツミッキー",
-    emoji: "🥬",
-    color: "#52b788",
-    borderColor: "#1b4332",
-    rarity: "SSR",
-    box: "xmas",
-    gachaWeight: 6,
-    skillName: "キャベツを発生させてまとめて消すよ！",
-    skillType: "cabbage",
-    skillCharge: 14,
-    baseScore: 140
-  },
-  {
-    id: "jaku_maleficent",
-    name: "邪悪な妖精マレフィセント",
-    emoji: "🖤",
-    color: "#1d3557",
-    borderColor: "#9d4edd",
-    rarity: "SSR",
-    box: "xmas",
-    gachaWeight: 6,
-    skillName: "つなげたツムのまわりも消すよ！",
-    skillType: "maleficent",
-    skillCharge: 21,
-    baseScore: 150
-  },
-  {
-    id: "santa_jack",
-    name: "サンタジャック",
-    emoji: "🎅",
-    color: "#e63946",
-    borderColor: "#f1faee",
-    rarity: "SR",
-    box: "xmas",
-    gachaWeight: 8,
-    skillName: "少しの間タップだけで消えるよ！",
-    skillType: "santa_jack",
-    skillCharge: 12,
-    baseScore: 125
-  },
-  {
-    id: "surprise_elsa",
-    name: "サプライズエルサ",
-    emoji: "❄️",
-    color: "#90e0ef",
-    borderColor: "#0077b6",
-    rarity: "SR",
-    box: "xmas",
-    gachaWeight: 8,
-    skillName: "雪だるまを出して周囲を消すよ！",
-    skillType: "snowman",
-    skillCharge: 13,
-    baseScore: 130
-  },
-  {
-    id: "mickey",
-    name: "ミッキー",
-    emoji: "🐭",
-    color: "#333333",
-    borderColor: "#e63946",
-    rarity: "N",
-    box: "xmas",
-    gachaWeight: 10,
-    skillName: "画面中央のツムをまとめて消すよ！",
-    skillType: "center",
-    skillCharge: 14,
-    baseScore: 100
-  },
-  {
-    id: "pluto",
-    name: "プルート",
-    emoji: "🐶",
-    color: "#f4a261",
-    borderColor: "#2a9d8f",
-    rarity: "N",
-    box: "xmas",
-    gachaWeight: 10,
-    skillName: "横ライン状にツムを消すよ！",
-    skillType: "horizontal",
-    skillCharge: 12,
-    baseScore: 100
-  },
-  {
-    id: "goofy",
-    name: "グーフィー",
-    emoji: "🐕",
-    color: "#457b9d",
-    borderColor: "#2a9d8f",
-    rarity: "N",
-    box: "xmas",
-    gachaWeight: 10,
-    skillName: "ランダムでツムを消すよ！",
-    skillType: "random",
-    skillCharge: 12,
-    baseScore: 100
-  },
-  {
-    id: "donald",
-    name: "ドナルド",
-    emoji: "🦆",
-    color: "#ffffff",
-    borderColor: "#1d3557",
-    rarity: "N",
-    box: "xmas",
-    gachaWeight: 10,
-    skillName: "ランダムで数個ツムを消すよ！",
-    skillType: "random",
-    skillCharge: 12,
-    baseScore: 100
-  },
-  {
-    id: "daisy",
-    name: "デイジー",
-    emoji: "🎀",
-    color: "#ffccd5",
-    borderColor: "#ff4d6d",
-    rarity: "N",
-    box: "xmas",
-    gachaWeight: 10,
-    skillName: "少しの間サブツムをドナルドにするよ！",
-    skillType: "daisy",
-    skillCharge: 12,
-    baseScore: 100
-  },
-  {
-    id: "tinkerbell",
-    name: "ティンカー・ベル",
-    emoji: "🧚",
-    color: "#c7f9cc",
-    borderColor: "#57cc99",
-    rarity: "R",
-    box: "xmas",
-    gachaWeight: 10,
-    skillName: "横ライン状にツムを消すよ！",
-    skillType: "horizontal",
-    skillCharge: 14,
-    baseScore: 115
-  },
-
-  // --- プレミアムBOX（大当たり枠＋常駐10種） ---
-  {
-    id: "jack_sally",
-    name: "ジャック＆サリー",
-    emoji: "💀",
-    subEmoji: "👗",
-    color: "#1a1a2e",
-    borderColor: "#e94560",
-    rarity: "PAIR",
-    isPair: true,
-    box: "premium",
-    gachaWeight: 4,
-    skillName: "ジャック:ランダム消去 / サリー:離れてもつながり周囲消去",
-    skillType: "jack_sally",
-    skillCharge: 14,
-    subSkillCharge: 14,
-    baseScore: 160
-  },
-  {
-    id: "stitch",
-    name: "スティッチ",
-    emoji: "👽",
-    color: "#0096c7",
-    borderColor: "#023e8a",
-    rarity: "R",
-    box: "premium",
-    gachaWeight: 10,
-    skillName: "縦ライン状にツムを消すよ！",
-    skillType: "vertical",
-    skillCharge: 14,
-    baseScore: 115
-  },
-  {
-    id: "mike",
-    name: "マイク",
-    emoji: "🟢",
-    color: "#80ed99",
-    borderColor: "#38a3a5",
-    rarity: "R",
-    box: "premium",
-    gachaWeight: 10,
-    skillName: "縦ライン状にツムを消すよ！",
-    skillType: "vertical",
-    skillCharge: 15,
-    baseScore: 115
-  },
-  {
-    id: "woody",
-    name: "ウッディ",
-    emoji: "🤠",
-    color: "#ffd166",
-    borderColor: "#b5651d",
-    rarity: "R",
-    box: "premium",
-    gachaWeight: 10,
-    skillName: "画面中央のツムをまとめて消すよ！",
-    skillType: "center",
-    skillCharge: 16,
-    baseScore: 115
-  },
-  {
-    id: "buzz",
-    name: "バズ・ライトイヤー",
-    emoji: "🚀",
-    color: "#e9ecef",
-    borderColor: "#7209b7",
-    rarity: "R",
-    box: "premium",
-    gachaWeight: 10,
-    skillName: "十字状にツムを消すよ！",
-    skillType: "cross",
-    skillCharge: 14,
-    baseScore: 115
-  },
-  {
-    id: "ariel",
-    name: "アリエル",
-    emoji: "🧜‍♀️",
-    color: "#ff758f",
-    borderColor: "#2ec4b6",
-    rarity: "R",
-    box: "premium",
-    gachaWeight: 10,
-    skillName: "サークル状にツムを消すよ！",
-    skillType: "center",
-    skillCharge: 14,
-    baseScore: 120
-  },
-  {
-    id: "belle",
-    name: "ベル",
-    emoji: "🌹",
-    color: "#ffe66d",
-    borderColor: "#f77f00",
-    rarity: "R",
-    box: "premium",
-    gachaWeight: 10,
-    skillName: "ハート状にツムを消すよ！",
-    skillType: "center",
-    skillCharge: 15,
-    baseScore: 120
-  },
-  {
-    id: "beast",
-    name: "野獣",
-    emoji: "🦁",
-    color: "#9c6644",
-    borderColor: "#ffb703",
-    rarity: "SR",
-    box: "premium",
-    gachaWeight: 8,
-    skillName: "斜めライン状にツムを消すよ！",
-    skillType: "diagonal",
-    skillCharge: 22,
-    baseScore: 135
-  },
-  {
-    id: "elsa",
-    name: "エルサ",
-    emoji: "🧊",
-    color: "#caf0f8",
-    borderColor: "#00b4d8",
-    rarity: "SR",
-    box: "premium",
-    gachaWeight: 8,
-    skillName: "下部のツムを凍らせて消すよ！",
-    skillType: "bottom",
-    skillCharge: 13,
-    baseScore: 125
-  },
-  {
-    id: "anna",
-    name: "アナ",
-    emoji: "🌻",
-    color: "#ffccd5",
-    borderColor: "#0077b6",
-    rarity: "R",
-    box: "premium",
-    gachaWeight: 10,
-    skillName: "一緒に消せるエルサを出すよ！",
-    skillType: "namine",
-    skillCharge: 15,
-    baseScore: 115
-  },
-  {
-    id: "peter_pan",
-    name: "ピーター・パン",
-    emoji: "🍃",
-    color: "#70e000",
-    borderColor: "#008000",
-    rarity: "R",
-    box: "premium",
-    gachaWeight: 10,
-    skillName: "縦ライン状にツムを消すよ！",
-    skillType: "vertical",
-    skillCharge: 14,
-    baseScore: 120
-  }
-];
-
-// ペアツム用の独立ツム定義（盤面に2種類降ってくる）
-const JACK_TSUM = {
-  id: "jack_single",
-  name: "ジャック",
-  customDraw: "jack",
-  color: "#f8f9fa",
-  borderColor: "#212529",
-  rarity: "PAIR"
-};
-
-const SALLY_TSUM = {
-  id: "sally_single",
-  name: "サリー",
-  customDraw: "sally",
-  color: "#8ecae6",
-  borderColor: "#c1121f",
-  rarity: "PAIR"
-};
-
-// 特殊変化用キャラ
-const SPIRIT_CHAR = {
-  id: "spirit",
-  name: "悪霊",
-  emoji: "👻",
-  color: "#e0f2fe",
-  borderColor: "#38bdf8",
-  rarity: "SPECIAL"
-};
-
-const SORA_CHAR = {
-  id: "sora",
-  name: "ソラ",
-  emoji: "🗝️",
-  color: "#ffe66d",
-  borderColor: "#3a86ff",
-  rarity: "SPECIAL"
-};
-
 const GACHA_COST = 3000;
 const ITEM_5TO4_COST = 1800;
 const SAVE_KEY = "cck_tsum_save_v3";
-
-// 原作準拠のスキルレベルアップ必要累計体数
-const SKILL_TOTAL_REQ = [0, 1, 2, 4, 8, 16, 32];
-
-function calcSkillInfo(totalCopies) {
-  if (!totalCopies || totalCopies <= 0) return { lv: 0, pct: 0, nextNeed: 1 };
-  let lv = 1;
-  for (let i = 1; i <= 6; i++) {
-    if (totalCopies >= SKILL_TOTAL_REQ[i]) lv = i;
-  }
-  if (lv >= 6) return { lv: 6, pct: 100, nextNeed: 0 };
-  const curBase = SKILL_TOTAL_REQ[lv];
-  const nextBase = SKILL_TOTAL_REQ[lv + 1];
-  const pct = Math.floor(((totalCopies - curBase) / (nextBase - curBase)) * 100);
-  return { lv, pct, nextNeed: nextBase - totalCopies };
-}
-
-// =========================================================
-// 本家リスペクト：ジャック＆サリー Canvas 描画関数
-// =========================================================
-function drawJackFace(ctx, r) {
-  // 白いガイコツの顔
-  ctx.fillStyle = "#f8f9fa";
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = "#212529";
-  ctx.stroke();
-
-  // 黒い窪んだ目（左右少し斜め）
-  ctx.fillStyle = "#111";
-  ctx.save();
-  ctx.translate(-r * 0.36, -r * 0.14);
-  ctx.rotate(0.2);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, r * 0.22, r * 0.27, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(r * 0.36, -r * 0.14);
-  ctx.rotate(-0.2);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, r * 0.22, r * 0.27, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  // 鼻の穴（2つの縦長点）
-  ctx.fillStyle = "#111";
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.08, r * 0.16, r * 0.045, r * 0.075, -0.2, 0, Math.PI * 2);
-  ctx.ellipse(r * 0.08, r * 0.16, r * 0.045, r * 0.075, 0.2, 0, Math.PI * 2);
-  ctx.fill();
-
-  // ギザギザの口（ステッチスマイル）
-  ctx.strokeStyle = "#111";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(0, r * 0.05, r * 0.56, 0.25 * Math.PI, 0.75 * Math.PI);
-  ctx.stroke();
-  for (let a = 0.3; a <= 0.71; a += 0.1) {
-    const px = Math.cos(a * Math.PI) * r * 0.56;
-    const py = r * 0.05 + Math.sin(a * Math.PI) * r * 0.56;
-    ctx.beginPath();
-    ctx.moveTo(px - 2, py - 3);
-    ctx.lineTo(px + 2, py + 3);
-    ctx.stroke();
-  }
-
-  // 下部のコウモリ蝶ネクタイ
-  ctx.fillStyle = "#111";
-  ctx.beginPath();
-  ctx.moveTo(0, r * 0.78);
-  ctx.lineTo(-r * 0.36, r * 0.64);
-  ctx.lineTo(-r * 0.26, r * 0.94);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(0, r * 0.78);
-  ctx.lineTo(r * 0.36, r * 0.64);
-  ctx.lineTo(r * 0.26, r * 0.94);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(0, r * 0.78, r * 0.1, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawSallyFace(ctx, r) {
-  // 水色の肌
-  ctx.fillStyle = "#90e0ef";
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 赤い髪の毛（上部＋サイド）
-  ctx.fillStyle = "#c1121f";
-  ctx.beginPath();
-  ctx.arc(0, -r * 0.1, r * 0.98, Math.PI * 0.92, Math.PI * 2.08);
-  ctx.quadraticCurveTo(r * 0.2, -r * 0.32, 0, -r * 0.55);
-  ctx.quadraticCurveTo(-r * 0.2, -r * 0.32, -r * 0.96, -r * 0.05);
-  ctx.closePath();
-  ctx.fill();
-
-  // 外枠
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = "#780000";
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // 大きなパッチリ目（白目＋黒い瞳）
-  ctx.fillStyle = "#fff";
-  ctx.strokeStyle = "#111";
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.arc(-r * 0.34, r * 0.06, r * 0.21, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(r * 0.34, r * 0.06, r * 0.21, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = "#111";
-  ctx.beginPath();
-  ctx.arc(-r * 0.32, r * 0.07, r * 0.1, 0, Math.PI * 2);
-  ctx.arc(r * 0.32, r * 0.07, r * 0.1, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 顔の縫い目（ステッチ）
-  ctx.strokeStyle = "#111";
-  ctx.lineWidth = 1.5;
-  // おでこ
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.5, -r * 0.28);
-  ctx.lineTo(r * 0.5, -r * 0.28);
-  ctx.stroke();
-  for (let x = -0.36; x <= 0.37; x += 0.24) {
-    ctx.beginPath();
-    ctx.moveTo(r * x, -r * 0.35);
-    ctx.lineTo(r * x, -r * 0.21);
-    ctx.stroke();
-  }
-  // 口元のステッチスマイル
-  ctx.strokeStyle = "#9b2226";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(0, r * 0.22, r * 0.34, 0.22 * Math.PI, 0.78 * Math.PI);
-  ctx.stroke();
-  ctx.strokeStyle = "#111";
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.22, r * 0.45);
-  ctx.lineTo(-r * 0.28, r * 0.54);
-  ctx.moveTo(r * 0.22, r * 0.45);
-  ctx.lineTo(r * 0.28, r * 0.54);
-  ctx.stroke();
-}
 
 // =========================================================
 // セーブデータ管理
@@ -572,7 +21,12 @@ function loadSave() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return defaultSave;
     const parsed = JSON.parse(raw);
-    return { ...defaultSave, ...parsed };
+    const merged = { ...defaultSave, ...parsed };
+    // 昔のツムを消しても壊れないように存在チェック
+    if (!TSUM_CHARACTERS.some((c) => c.id === merged.myTsumId)) {
+      merged.myTsumId = TSUM_CHARACTERS[0].id;
+    }
+    return merged;
   } catch {
     return defaultSave;
   }
@@ -751,7 +205,6 @@ function renderHomeMyTsum() {
   el.innerHTML = `<div>${emojiHtml}</div><span class="name" style="color:${darkBg ? "#fff" : "#333"};text-align:center;padding:0 6px;">${c.name}</span>`;
 }
 
-// マイツム選択画面：スクロール＆上部固定「← もどる」ボタン
 function ensureSelectScreenUI() {
   const selectScreen = document.getElementById("screen-select");
   const tsumGrid = document.getElementById("tsum-grid");
@@ -804,7 +257,7 @@ function renderSelectGrid() {
 }
 
 // =========================================================
-// ガチャ処理（セレボ / プレミアムBOX切り替え）
+// ガチャ処理
 // =========================================================
 function drawGacha() {
   if (saveData.coins < GACHA_COST) {
@@ -850,7 +303,7 @@ function drawGacha() {
 }
 
 // =========================================================
-// ゲーム画面HUD自動生成（コイン数＋ペアツムボタン＋一時停止メニュー）
+// ゲーム画面HUD自動生成
 // =========================================================
 function ensureGameCoinHUD() {
   let el = document.getElementById("hud-game-coins");
@@ -928,7 +381,7 @@ function ensurePauseOverlay() {
 }
 
 // =========================================================
-// 演出エフェクト & ジャクサリ専用アニメーション
+// 演出エフェクト
 // =========================================================
 let effects = [];
 let lockedTargets = [];
@@ -976,7 +429,7 @@ function triggerSkillCutin(text, durationSec = 1.1) {
 }
 
 // =========================================================
-// ゲーム本体（Matter.js 物理演算）
+// ゲーム本体（Matter.js）
 // =========================================================
 const { Engine, World, Bodies, Body } = Matter;
 
@@ -1041,7 +494,6 @@ function buildWalls() {
   World.add(world, walls);
 }
 
-// ★重要：ペアツム選択時は「ジャック」と「サリー」の2種類が別々に降ってくる
 function chooseActivePool() {
   const myTsum = getCharById(saveData.myTsumId);
   const others = TSUM_CHARACTERS.filter((c) => c.id !== myTsum.id && !c.isPair);
@@ -1323,7 +775,7 @@ function updateGameHUD() {
 }
 
 // =========================================================
-// コイン計算（渋め本家準拠）
+// コイン計算
 // =========================================================
 function calcCoinsEarned(clearedCount) {
   if (clearedCount <= 3) return 0;
@@ -1500,9 +952,6 @@ function executeAroundChain(chainBodies, radiusMult = 2.6, color = "#ffbe0b", is
   removeBodies(Array.from(targets), true);
 }
 
-// =========================================================
-// 本家風サリー演出（ステッチ糸が画面を駆け抜ける）
-// =========================================================
 function triggerSallySkill() {
   const myTsum = getCharById(saveData.myTsumId);
   if (!myTsum.isPair || !gameRunning || isSkillAnimating) return;
@@ -1532,9 +981,6 @@ function triggerSallySkill() {
   }, 950);
 }
 
-// =========================================================
-// 本家風ランダム消去演出（ロックオン→時間差連続爆発！）
-// =========================================================
 function executeAnimatedRandomClear(targetBodies, emoji = "🎃", ringColor = "#ff9f1c", onDone = null) {
   if (targetBodies.length === 0) {
     if (onDone) onDone();
@@ -1577,7 +1023,7 @@ function triggerSkill() {
   const w = canvas.width;
   const h = canvas.height;
 
-  // --- ペアツム：ジャック＆サリー ---
+  // --- ペアツム：ジャック＆サリー（重ねがけ超プラス補正入り） ---
   if (myTsum.skillType === "jack_sally") {
     isSkillAnimating = true;
     const isCombo = sallyActive;
@@ -1595,14 +1041,30 @@ function triggerSkill() {
           spawnStitchSlash(0, 0, w, h, "#90e0ef");
           spawnStitchSlash(w, 0, 0, h, "#c1121f");
           spawnRingEffect(w / 2, h / 2, w * 1.1, "#c1121f");
-          spawnBurstParticles(w / 2, h / 2, 16, "#ffd166");
-          spawnTextEffect(w / 2, h * 0.42, "💥 特大クロス消去！！", "#ffd166");
+          spawnBurstParticles(w / 2, h / 2, 18, "#ffd166");
           flashColor = "#ffffff";
           flashAlpha = 0.7;
           screenShakeTimer = 0.5;
 
           const hugeTargets = tsums.filter((t) => !t.tsumData.isBomb);
-          removeBodies(hugeTargets.slice(0, Math.floor(hugeTargets.length * 0.85)), false);
+          const clearList = hugeTargets.slice(0, Math.floor(hugeTargets.length * 0.85));
+          const clearCount = clearList.length;
+
+          // ★ クロススキル（重ねがけ）専用の超プラス補正！
+          const crossCoinBonus = Math.floor(clearCount * (18 + sl * 6));
+          const crossScoreBonus = Math.floor(clearCount * (900 + sl * 300) * (isFever ? 3 : 1));
+          earnedCoins += crossCoinBonus;
+          score += crossScoreBonus;
+
+          removeBodies(clearList, false);
+
+          spawnTextEffect(w / 2, h * 0.38, "💥 重ねがけ特大消去！", "#ffd166");
+          spawnTextEffect(
+            w / 2,
+            h * 0.45,
+            `🪙 +${crossCoinBonus.toLocaleString()} コイン / +${crossScoreBonus.toLocaleString()}`,
+            "#90e0ef"
+          );
 
           setTimeout(() => {
             isSkillAnimating = false;
@@ -1973,7 +1435,6 @@ function render() {
     }
   });
 
-  // チェーンの線描画
   if (chain.length >= 2) {
     ctx.save();
     ctx.beginPath();
