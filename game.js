@@ -270,9 +270,9 @@ let chernabogActive = false;
 let chernabogTimeLeft = 0;
 let chernabogMaxTime = 4.0;
 
-// 本家比率に合わせたツムサイズ（横幅に約6〜6.5個並ぶ大きさ）
+// 本家比率に合わせたツムサイズ＆ツム数（45個）
 let TSUM_RADIUS = 28;
-const MAX_TSUMS = 42;
+const MAX_TSUMS = 45;
 
 function resizeCanvas() {
   const wrap = document.getElementById("canvas-wrap");
@@ -640,8 +640,10 @@ function shuffleTsums() {
 }
 
 // =========================================================
-// タッチ・マウス操作（なぞってつなげる）
+// タッチ・マウス操作（本家並みにヌルヌルつながる改善版）
 // =========================================================
+let lastPointerPos = null;
+
 function getPointerPos(e) {
   const rect = canvas.getBoundingClientRect();
   const clientX = e.touches ? e.touches[0].clientX : e.clientX;
@@ -652,19 +654,46 @@ function getPointerPos(e) {
   };
 }
 
-function findTsumAt(x, y) {
+function findTsumAt(x, y, radiusMultiplier = 1.45) {
+  let closest = null;
+  let closestDist = Infinity;
   for (let i = tsums.length - 1; i >= 0; i--) {
     const b = tsums[i];
     const dist = Math.hypot(b.position.x - x, b.position.y - y);
-    if (dist <= b.tsumData.radius * 1.15) return b;
+    if (dist <= b.tsumData.radius * radiusMultiplier && dist < closestDist) {
+      closest = b;
+      closestDist = dist;
+    }
   }
-  return null;
+  return closest;
+}
+
+function tryAddToChain(hit) {
+  if (!hit || hit.tsumData.isBomb || hit.tsumData.isFlame) return;
+  const first = chain[0];
+  if (hit.tsumData.char.id !== first.tsumData.char.id) return;
+
+  // 1つ前に戻ったら解除
+  if (chain.length >= 2 && hit === chain[chain.length - 2]) {
+    chain.pop();
+    return;
+  }
+
+  if (chain.includes(hit)) return;
+
+  const last = chain[chain.length - 1];
+  const dist = Math.hypot(hit.position.x - last.position.x, hit.position.y - last.position.y);
+  // 判定距離を広げて、隣や斜めが気持ちよくつながるように調整
+  if (dist <= TSUM_RADIUS * 3.8) {
+    chain.push(hit);
+  }
 }
 
 function onPointerDown(e) {
   if (!gameRunning || gamePaused) return;
   const pos = getPointerPos(e);
-  const hit = findTsumAt(pos.x, pos.y);
+  lastPointerPos = pos;
+  const hit = findTsumAt(pos.x, pos.y, 1.35);
   if (!hit) return;
 
   if (hit.tsumData.isBomb) {
@@ -684,29 +713,29 @@ function onPointerMove(e) {
   if (!isDragging || !gameRunning || gamePaused) return;
   e.preventDefault();
   const pos = getPointerPos(e);
-  const hit = findTsumAt(pos.x, pos.y);
-  if (!hit || hit.tsumData.isBomb || hit.tsumData.isFlame) return;
 
-  const first = chain[0];
-  if (hit.tsumData.char.id !== first.tsumData.char.id) return;
-
-  if (chain.length >= 2 && hit === chain[chain.length - 2]) {
-    chain.pop();
-    return;
+  // 素早く指を動かしても取りこぼさないよう、前回位置と現在位置の間を補間して判定
+  if (lastPointerPos) {
+    const dx = pos.x - lastPointerPos.x;
+    const dy = pos.y - lastPointerPos.y;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 10));
+    for (let i = 1; i <= steps; i++) {
+      const px = lastPointerPos.x + (dx * i) / steps;
+      const py = lastPointerPos.y + (dy * i) / steps;
+      const hit = findTsumAt(px, py, 1.45);
+      if (hit) tryAddToChain(hit);
+    }
+  } else {
+    const hit = findTsumAt(pos.x, pos.y, 1.45);
+    if (hit) tryAddToChain(hit);
   }
-
-  if (chain.includes(hit)) return;
-
-  const last = chain[chain.length - 1];
-  const dist = Math.hypot(hit.position.x - last.position.x, hit.position.y - last.position.y);
-  if (dist <= TSUM_RADIUS * 3.1) {
-    chain.push(hit);
-  }
+  lastPointerPos = pos;
 }
 
 function onPointerUp() {
   if (!isDragging) return;
   isDragging = false;
+  lastPointerPos = null;
 
   if (chain.length >= 3) {
     const first = chain[0];
