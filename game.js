@@ -1,93 +1,4 @@
 // =========================================================
-// 【追加パッチ】マイツム選択スクロール＆戻るボタン＆ゲーム中断メニュー
-// =========================================================
-(function applyUiPatches() {
-  // 1. マイツム選択画面を縦スクロール可能にし、上部に固定の「もどる」ボタンを配置
-  const selectScreen = document.getElementById("screen-select");
-  const tsumGrid = document.getElementById("tsum-grid");
-
-  if (selectScreen && tsumGrid) {
-    // 画面全体からはみ出さず、グリッドの中だけスクロールさせる
-    selectScreen.style.overflow = "hidden";
-    selectScreen.style.display = "none"; // showScreenのactiveクラスに任せる
-
-    const patchSelectLayout = () => {
-      tsumGrid.style.maxHeight = "65vh";
-      tsumGrid.style.overflowY = "auto";
-      tsumGrid.style.webkitOverflowScrolling = "touch";
-      tsumGrid.style.paddingBottom = "24px";
-
-      if (!document.getElementById("btn-select-back-top")) {
-        const backBtn = document.createElement("button");
-        backBtn.id = "btn-select-back-top";
-        backBtn.textContent = "← もどる";
-        backBtn.style.cssText =
-          "position:absolute;top:14px;left:14px;padding:6px 14px;border-radius:16px;font-weight:900;font-size:13px;background:rgba(0,0,0,0.5);color:#fff;border:2px solid #fff;cursor:pointer;z-index:30;";
-        backBtn.addEventListener("click", () => showScreen("home"));
-
-        if (getComputedStyle(selectScreen).position === "static") {
-          selectScreen.style.position = "relative";
-        }
-        selectScreen.appendChild(backBtn);
-      }
-    };
-
-    patchSelectLayout();
-  }
-
-  // 2. ゲーム画面に「ポーズ／やめる（中断）」メニューを追加
-  const gameScreen = document.getElementById("screen-game");
-  const pauseBtn = document.getElementById("btn-pause");
-
-  if (gameScreen && pauseBtn) {
-    if (getComputedStyle(gameScreen).position === "static") {
-      gameScreen.style.position = "relative";
-    }
-
-    const pauseOverlay = document.createElement("div");
-    pauseOverlay.id = "pause-overlay";
-    pauseOverlay.style.cssText =
-      "display:none;position:absolute;inset:0;background:rgba(0,0,0,0.65);z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;";
-    pauseOverlay.innerHTML = `
-      <div style="color:#fff;font-size:24px;font-weight:900;margin-bottom:6px;">一時停止</div>
-      <button id="btn-resume-game" style="width:200px;padding:12px;border-radius:20px;font-weight:900;font-size:16px;background:#2b9348;color:#fff;border:2px solid #fff;cursor:pointer;">▶ つづける</button>
-      <button id="btn-quit-game" style="width:200px;padding:12px;border-radius:20px;font-weight:900;font-size:16px;background:#d62828;color:#fff;border:2px solid #fff;cursor:pointer;">🏠 やめる（中断）</button>
-    `;
-    gameScreen.appendChild(pauseOverlay);
-
-    // 既存のpauseBtnクリックイベントを上書きしてメニューを表示
-    const newPauseBtn = pauseBtn.cloneNode(true);
-    pauseBtn.parentNode.replaceChild(newPauseBtn, pauseBtn);
-
-    newPauseBtn.addEventListener("click", () => {
-      if (!gameRunning) return;
-      gamePaused = !gamePaused;
-      newPauseBtn.textContent = gamePaused ? "▶" : "⏸";
-      pauseOverlay.style.display = gamePaused ? "flex" : "none";
-    });
-
-    document.getElementById("btn-resume-game").addEventListener("click", () => {
-      gamePaused = false;
-      newPauseBtn.textContent = "⏸";
-      pauseOverlay.style.display = "none";
-    });
-
-    document.getElementById("btn-quit-game").addEventListener("click", () => {
-      // ゲームを完全に中断してホームへ戻る
-      gameRunning = false;
-      gamePaused = false;
-      isDragging = false;
-      isSkillAnimating = false;
-      chain = [];
-      if (timerInterval) clearInterval(timerInterval);
-      document.body.classList.remove("fever");
-      newPauseBtn.textContent = "⏸";
-      pauseOverlay.style.display = "none";
-      showScreen("home");
-    });
-  }
-})();
-// =========================================================
 // ツム（キャラクター）データ一覧
 // ・初期マイツム：闇夜の魔神チェルナボーグ
 // ・クリスマスセレボ：全12種類
@@ -291,11 +202,11 @@ const TSUM_CHARACTERS = [
     rarity: "PAIR",
     isPair: true,
     box: "premium",
-    gachaWeight: 4, // 大当たり枠！
+    gachaWeight: 4,
     skillName: "ジャック:ランダム消去 / サリー:離れてもつながり周囲消去",
     skillType: "jack_sally",
-    skillCharge: 18, // ジャック側
-    subSkillCharge: 20, // サリー側
+    skillCharge: 18,
+    subSkillCharge: 20,
     baseScore: 160
   },
   {
@@ -501,7 +412,7 @@ function loadSave() {
 }
 
 let saveData = loadSave();
-let currentGachaBox = "xmas"; // "xmas" or "premium"
+let currentGachaBox = "xmas";
 
 function persistSave() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
@@ -521,7 +432,7 @@ function getMyTsumSkillLevel() {
 function getRequiredCharge(charData, sl) {
   if (charData.skillType === "chernabog") return Math.max(15, 21 - sl);
   if (charData.skillType === "maleficent") return Math.max(19, 22 - Math.ceil(sl / 2));
-  if (charData.skillType === "diagonal") return Math.max(14, 22 - sl); // 野獣
+  if (charData.skillType === "diagonal") return Math.max(14, 22 - sl);
   return charData.skillCharge;
 }
 
@@ -537,8 +448,10 @@ const screens = {
 };
 
 function showScreen(name) {
-  Object.values(screens).forEach((s) => s.classList.remove("active"));
-  screens[name].classList.add("active");
+  Object.values(screens).forEach((s) => {
+    if (s) s.classList.remove("active");
+  });
+  if (screens[name]) screens[name].classList.add("active");
   document.getElementById("top-bar").style.display = name === "game" ? "none" : "flex";
   if (name === "home") {
     renderHomeMyTsum();
@@ -549,7 +462,10 @@ function showScreen(name) {
     ensureGachaBoxTabs();
     renderGachaBanner();
   }
-  if (name === "select") renderSelectGrid();
+  if (name === "select") {
+    ensureSelectScreenUI();
+    renderSelectGrid();
+  }
   updateHeaderUI();
 }
 
@@ -668,6 +584,34 @@ function renderHomeMyTsum() {
   el.innerHTML = `<div>${emojiHtml}</div><span class="name" style="color:${darkBg ? "#fff" : "#333"};text-align:center;padding:0 6px;">${c.name}</span>`;
 }
 
+// マイツム選択画面：スクロール＆上部固定「← もどる」ボタン
+function ensureSelectScreenUI() {
+  const selectScreen = document.getElementById("screen-select");
+  const tsumGrid = document.getElementById("tsum-grid");
+  if (!selectScreen || !tsumGrid) return;
+
+  // CSSの.active制御を壊さないよう display は絶対に書き換えない
+  selectScreen.style.overflow = "hidden";
+  if (getComputedStyle(selectScreen).position === "static") {
+    selectScreen.style.position = "relative";
+  }
+
+  tsumGrid.style.maxHeight = "68vh";
+  tsumGrid.style.overflowY = "auto";
+  tsumGrid.style.webkitOverflowScrolling = "touch";
+  tsumGrid.style.paddingBottom = "24px";
+
+  if (!document.getElementById("btn-select-back-top")) {
+    const backBtn = document.createElement("button");
+    backBtn.id = "btn-select-back-top";
+    backBtn.textContent = "← もどる";
+    backBtn.style.cssText =
+      "position:absolute;top:14px;left:14px;padding:6px 14px;border-radius:16px;font-weight:900;font-size:13px;background:rgba(0,0,0,0.55);color:#fff;border:2px solid #fff;cursor:pointer;z-index:30;";
+    backBtn.addEventListener("click", () => showScreen("home"));
+    selectScreen.appendChild(backBtn);
+  }
+}
+
 function renderSelectGrid() {
   const grid = document.getElementById("tsum-grid");
   grid.innerHTML = "";
@@ -740,7 +684,7 @@ function drawGacha() {
 }
 
 // =========================================================
-// ゲーム画面HUD自動生成（コイン数＋ペアツムの2つ目のスキルボタン）
+// ゲーム画面HUD自動生成（コイン数＋ペアツムボタン＋一時停止メニュー）
 // =========================================================
 function ensureGameCoinHUD() {
   let el = document.getElementById("hud-game-coins");
@@ -773,13 +717,56 @@ function ensureSubSkillButton() {
   btn.style.display = myTsum.isPair ? "block" : "none";
 }
 
+function ensurePauseOverlay() {
+  let overlay = document.getElementById("pause-overlay");
+  if (overlay) return overlay;
+
+  const gameScreen = document.getElementById("screen-game");
+  if (!gameScreen) return null;
+  if (getComputedStyle(gameScreen).position === "static") {
+    gameScreen.style.position = "relative";
+  }
+
+  overlay = document.createElement("div");
+  overlay.id = "pause-overlay";
+  overlay.style.cssText =
+    "display:none;position:absolute;inset:0;background:rgba(0,0,0,0.65);z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;";
+  overlay.innerHTML = `
+    <div style="color:#fff;font-size:24px;font-weight:900;margin-bottom:6px;">一時停止</div>
+    <button id="btn-resume-game" style="width:200px;padding:12px;border-radius:20px;font-weight:900;font-size:16px;background:#2b9348;color:#fff;border:2px solid #fff;cursor:pointer;">▶ つづける</button>
+    <button id="btn-quit-game" style="width:200px;padding:12px;border-radius:20px;font-weight:900;font-size:16px;background:#d62828;color:#fff;border:2px solid #fff;cursor:pointer;">🏠 やめる（中断）</button>
+  `;
+  gameScreen.appendChild(overlay);
+
+  document.getElementById("btn-resume-game").addEventListener("click", () => {
+    gamePaused = false;
+    document.getElementById("btn-pause").textContent = "⏸";
+    overlay.style.display = "none";
+  });
+
+  document.getElementById("btn-quit-game").addEventListener("click", () => {
+    gameRunning = false;
+    gamePaused = false;
+    isDragging = false;
+    isSkillAnimating = false;
+    chain = [];
+    if (timerInterval) clearInterval(timerInterval);
+    document.body.classList.remove("fever");
+    document.getElementById("btn-pause").textContent = "⏸";
+    overlay.style.display = "none";
+    showScreen("home");
+  });
+
+  return overlay;
+}
+
 // =========================================================
 // 演出エフェクト & 時間停止フラグ
 // =========================================================
 let effects = [];
 let skillBannerTimer = 0;
 let skillBannerText = "";
-let isSkillAnimating = false; // 演出中は時間が止まる！
+let isSkillAnimating = false;
 
 function spawnRingEffect(x, y, maxR, color = "#ffbe0b") {
   effects.push({ type: "ring", x, y, r: 10, maxR, alpha: 1, color });
@@ -821,10 +808,9 @@ let feverGauge = 0;
 let isFever = false;
 let feverTimeLeft = 0;
 let skillGauge = 0;
-let subSkillGauge = 0; // サリー側ゲージ
+let subSkillGauge = 0;
 let earnedCoins = 0;
 
-// 各種スキル状態
 let chernabogActive = false;
 let chernabogTimeLeft = 0;
 let gastonActive = false;
@@ -835,7 +821,7 @@ let maleficentActive = false;
 let maleficentTimeLeft = 0;
 let santaJackActive = false;
 let santaJackTimeLeft = 0;
-let sallyActive = false; // サリー：全種類が離れてもつながる＋周囲巻き込み
+let sallyActive = false;
 let sallyTimeLeft = 0;
 
 let TSUM_RADIUS = 28;
@@ -995,6 +981,9 @@ function startGame() {
   populateInitialTsums();
   ensureGameCoinHUD();
   ensureSubSkillButton();
+  const overlay = ensurePauseOverlay();
+  if (overlay) overlay.style.display = "none";
+  document.getElementById("btn-pause").textContent = "⏸";
   updateGameHUD();
 
   if (saveData.use5to4) triggerSkillCutin("5→4 アイテム発動！", 0.9);
@@ -1009,7 +998,6 @@ function gameTick() {
 
   if (skillBannerTimer > 0) skillBannerTimer = Math.max(0, skillBannerTimer - 0.1);
 
-  // スキル演出中は時間を完全に止める！
   if (isSkillAnimating) {
     updateGameHUD();
     return;
@@ -1283,9 +1271,6 @@ function executeAroundChain(chainBodies, radiusMult = 2.6, color = "#ffbe0b") {
   removeBodies(Array.from(targets), true);
 }
 
-// =========================================================
-// ジャック＆サリー：サリー側スキル（離れてもつながる＋周囲巻き込み）
-// =========================================================
 function triggerSallySkill() {
   const myTsum = getCharById(saveData.myTsumId);
   if (!myTsum.isPair || !gameRunning || isSkillAnimating) return;
@@ -1294,7 +1279,7 @@ function triggerSallySkill() {
 
   const sl = getMyTsumSkillLevel();
   subSkillGauge = 0;
-  isSkillAnimating = true; // 演出中は時間が止まる！
+  isSkillAnimating = true;
   triggerSkillCutin("🪡 サリーの魔法！", 1.0);
   spawnRingEffect(canvas.width / 2, canvas.height / 2, canvas.width * 0.75, "#64dfdf");
   updateGameHUD();
@@ -1302,14 +1287,11 @@ function triggerSallySkill() {
   setTimeout(() => {
     isSkillAnimating = false;
     sallyActive = true;
-    sallyTimeLeft = 4.5 + (sl - 1) * 0.7; // SL1:4.5s -> SL6:8.0s
+    sallyTimeLeft = 4.5 + (sl - 1) * 0.7;
     updateGameHUD();
   }, 1000);
 }
 
-// =========================================================
-// メインスキル発動（ジャック＆サリーの重ねがけ＋時間停止演出含む）
-// =========================================================
 function triggerSkill() {
   const myTsum = getCharById(saveData.myTsumId);
   const sl = getMyTsumSkillLevel();
@@ -1320,20 +1302,17 @@ function triggerSkill() {
   const w = canvas.width;
   const h = canvas.height;
 
-  // --- ジャック＆サリー：ジャック側スキル（ランダム消去 / サリー中はランダム＋特大消去！） ---
   if (myTsum.skillType === "jack_sally") {
-    isSkillAnimating = true; // 演出中は時間が止まる！
+    isSkillAnimating = true;
     const isCombo = sallyActive;
     triggerSkillCutin(isCombo ? "💀🪡 クロススキル発動！" : "💀 ジャックのサプライズ！", isCombo ? 2.0 : 1.3);
     updateGameHUD();
 
-    // ステップ1：ランダム消去
     setTimeout(() => {
       const pool = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5);
       removeBodies(pool.slice(0, 10 + sl * 2), false);
 
       if (isCombo) {
-        // ステップ2（サリースキル中のみ）：特大消去！！
         setTimeout(() => {
           spawnRingEffect(w / 2, h / 2, w * 0.9, "#e94560");
           spawnTextEffect(w / 2, h * 0.42, "💥 特大消去！！", "#ffd166");
@@ -1355,7 +1334,6 @@ function triggerSkill() {
     return;
   }
 
-  // --- その他のツムのスキル ---
   if (myTsum.skillType === "chernabog") {
     chernabogActive = true;
     chernabogTimeLeft = 4.0 + (sl - 1) * 0.8;
@@ -1484,7 +1462,6 @@ function tryAddToChain(hit) {
   if (chain.includes(hit)) return;
 
   const last = chain[chain.length - 1];
-  // サリースキル中は「同じツム同士ならどんなに離れていてもつながる！」
   const maxDist = sallyActive ? 9999 : TSUM_RADIUS * 3.8;
   if (Math.hypot(hit.position.x - last.position.x, hit.position.y - last.position.y) <= maxDist) {
     chain.push(hit);
@@ -1552,7 +1529,6 @@ function onPointerUp() {
     } else if (charId === "chernabog" && chernabogActive) {
       executeChernabogChain(chain);
     } else if (sallyActive) {
-      // サリースキル中：つなげた周りも巻き込んで消す！
       executeAroundChain(chain, 2.5, "#64dfdf");
     } else if (namineActive && (charId === "namine" || charId === "sora")) {
       executeAroundChain(chain, 2.7, "#f28482");
@@ -1720,8 +1696,11 @@ document.getElementById("btn-draw-gacha").addEventListener("click", drawGacha);
 document.getElementById("btn-skill").addEventListener("click", triggerSkill);
 document.getElementById("btn-shuffle").addEventListener("click", shuffleTsums);
 document.getElementById("btn-pause").addEventListener("click", () => {
+  if (!gameRunning) return;
+  const overlay = ensurePauseOverlay();
   gamePaused = !gamePaused;
   document.getElementById("btn-pause").textContent = gamePaused ? "▶" : "⏸";
+  if (overlay) overlay.style.display = gamePaused ? "flex" : "none";
 });
 
 document.querySelectorAll(".btn-back-home").forEach((btn) => {
