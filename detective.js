@@ -1,5 +1,8 @@
 // =========================================================
-// 新ツム：少年探偵団セット（完全版）
+// 新ツム：少年探偵団セット（超強化バランス版）
+// ・1回目（コンボ開始）：SL.1=18個 / -1ずつ（SL.6=13個）
+// ・2回目以降（コンボ中の抽選）：SL.1=10個 / 1消去あたり1.3倍チャージで連打可能！
+// ・4人全員のレシーバーが揃ってコンボ終了 → 灰原が登場して全消去＋補正2倍
 // =========================================================
 const CONAN_TSUM = { id: "conan", name: "コナン", emoji: "👓", color: "#1d3557", borderColor: "#e63946", rarity: "SET" };
 const GENTA_TSUM = { id: "genta", name: "元太", emoji: "🍚", color: "#d62828", borderColor: "#ffb703", rarity: "SET" };
@@ -32,12 +35,15 @@ if (typeof origRenderGachaBannerDB === "function") {
   };
 }
 
-// 必要ツム数：SL.1=30、上がるごとに-2（SL.6=20）
+// ★ 必要ツム数：コンボ開始(SL.1=18→SL.6=13) / コンボ中の抽選(SL.1=10→SL.6=7)
 const origGetReqDB = window.getRequiredCharge;
 if (typeof origGetReqDB === "function") {
   window.getRequiredCharge = function (charData, sl) {
     if (charData && charData.id === "detective_boys") {
-      return Math.max(20, 30 - (sl - 1) * 2);
+      if (dbComboActive) {
+        return Math.max(7, 10 - Math.floor((sl - 1) * 0.6));
+      }
+      return Math.max(13, 18 - (sl - 1));
     }
     return origGetReqDB.apply(this, arguments);
   };
@@ -277,9 +283,11 @@ if (typeof origRemoveDB === "function") {
     const count = finalList.length;
 
     const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
-    const chargeMult = dbAyumiTimeLeft > 0 ? 2.0 : 1.0;
+    // ★ ゲージ増加量：コンボ中は1.3倍！歩美効果中ならさらに2倍！
+    const baseRate = dbComboActive ? 1.3 : 1.0;
+    const ayumiMult = dbAyumiTimeLeft > 0 ? 2.0 : 1.0;
     const res = origRemoveDB.call(this, finalList, isChainBonus, flameBonusCount);
-    skillGauge = Math.min(req, skillGauge + Math.floor(count * 0.65 * chargeMult));
+    skillGauge = Math.min(req, skillGauge + Math.ceil(count * baseRate * ayumiMult));
     updateGameHUD();
     return res;
   };
