@@ -1,4 +1,93 @@
 // =========================================================
+// 【追加パッチ】マイツム選択スクロール＆戻るボタン＆ゲーム中断メニュー
+// =========================================================
+(function applyUiPatches() {
+  // 1. マイツム選択画面を縦スクロール可能にし、上部に固定の「もどる」ボタンを配置
+  const selectScreen = document.getElementById("screen-select");
+  const tsumGrid = document.getElementById("tsum-grid");
+
+  if (selectScreen && tsumGrid) {
+    // 画面全体からはみ出さず、グリッドの中だけスクロールさせる
+    selectScreen.style.overflow = "hidden";
+    selectScreen.style.display = "none"; // showScreenのactiveクラスに任せる
+
+    const patchSelectLayout = () => {
+      tsumGrid.style.maxHeight = "65vh";
+      tsumGrid.style.overflowY = "auto";
+      tsumGrid.style.webkitOverflowScrolling = "touch";
+      tsumGrid.style.paddingBottom = "24px";
+
+      if (!document.getElementById("btn-select-back-top")) {
+        const backBtn = document.createElement("button");
+        backBtn.id = "btn-select-back-top";
+        backBtn.textContent = "← もどる";
+        backBtn.style.cssText =
+          "position:absolute;top:14px;left:14px;padding:6px 14px;border-radius:16px;font-weight:900;font-size:13px;background:rgba(0,0,0,0.5);color:#fff;border:2px solid #fff;cursor:pointer;z-index:30;";
+        backBtn.addEventListener("click", () => showScreen("home"));
+
+        if (getComputedStyle(selectScreen).position === "static") {
+          selectScreen.style.position = "relative";
+        }
+        selectScreen.appendChild(backBtn);
+      }
+    };
+
+    patchSelectLayout();
+  }
+
+  // 2. ゲーム画面に「ポーズ／やめる（中断）」メニューを追加
+  const gameScreen = document.getElementById("screen-game");
+  const pauseBtn = document.getElementById("btn-pause");
+
+  if (gameScreen && pauseBtn) {
+    if (getComputedStyle(gameScreen).position === "static") {
+      gameScreen.style.position = "relative";
+    }
+
+    const pauseOverlay = document.createElement("div");
+    pauseOverlay.id = "pause-overlay";
+    pauseOverlay.style.cssText =
+      "display:none;position:absolute;inset:0;background:rgba(0,0,0,0.65);z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;";
+    pauseOverlay.innerHTML = `
+      <div style="color:#fff;font-size:24px;font-weight:900;margin-bottom:6px;">一時停止</div>
+      <button id="btn-resume-game" style="width:200px;padding:12px;border-radius:20px;font-weight:900;font-size:16px;background:#2b9348;color:#fff;border:2px solid #fff;cursor:pointer;">▶ つづける</button>
+      <button id="btn-quit-game" style="width:200px;padding:12px;border-radius:20px;font-weight:900;font-size:16px;background:#d62828;color:#fff;border:2px solid #fff;cursor:pointer;">🏠 やめる（中断）</button>
+    `;
+    gameScreen.appendChild(pauseOverlay);
+
+    // 既存のpauseBtnクリックイベントを上書きしてメニューを表示
+    const newPauseBtn = pauseBtn.cloneNode(true);
+    pauseBtn.parentNode.replaceChild(newPauseBtn, pauseBtn);
+
+    newPauseBtn.addEventListener("click", () => {
+      if (!gameRunning) return;
+      gamePaused = !gamePaused;
+      newPauseBtn.textContent = gamePaused ? "▶" : "⏸";
+      pauseOverlay.style.display = gamePaused ? "flex" : "none";
+    });
+
+    document.getElementById("btn-resume-game").addEventListener("click", () => {
+      gamePaused = false;
+      newPauseBtn.textContent = "⏸";
+      pauseOverlay.style.display = "none";
+    });
+
+    document.getElementById("btn-quit-game").addEventListener("click", () => {
+      // ゲームを完全に中断してホームへ戻る
+      gameRunning = false;
+      gamePaused = false;
+      isDragging = false;
+      isSkillAnimating = false;
+      chain = [];
+      if (timerInterval) clearInterval(timerInterval);
+      document.body.classList.remove("fever");
+      newPauseBtn.textContent = "⏸";
+      pauseOverlay.style.display = "none";
+      showScreen("home");
+    });
+  }
+})();
+// =========================================================
 // ツム（キャラクター）データ一覧
 // ・初期マイツム：闇夜の魔神チェルナボーグ
 // ・クリスマスセレボ：全12種類
