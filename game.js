@@ -3,16 +3,29 @@
 // =========================================================
 const TSUM_CHARACTERS = [
   {
+    id: "chernabog",
+    name: "闇夜の魔神チェルナボーグ",
+    emoji: "😈",
+    color: "#2b1055",
+    borderColor: "#b5179e",
+    rarity: "SSR",
+    gachaWeight: 10,
+    skillName: "少しの間2種類だけになるよ！",
+    skillType: "chernabog",
+    skillCharge: 20, // SL1: 20 -> SL6: 15
+    baseScore: 150
+  },
+  {
     id: "striker",
     name: "ストライカー",
     emoji: "⚽",
     color: "#ffffff",
     borderColor: "#1d3557",
     rarity: "N",
-    gachaWeight: 40,
+    gachaWeight: 35,
     skillName: "横ライン消去",
-    skillType: "horizontal", // horizontal / vertical / center / time / bomb
-    skillCharge: 12,
+    skillType: "horizontal",
+    skillCharge: 14,
     baseScore: 100
   },
   {
@@ -25,7 +38,7 @@ const TSUM_CHARACTERS = [
     gachaWeight: 25,
     skillName: "中央消去",
     skillType: "center",
-    skillCharge: 14,
+    skillCharge: 15,
     baseScore: 120
   },
   {
@@ -38,7 +51,7 @@ const TSUM_CHARACTERS = [
     gachaWeight: 20,
     skillName: "縦ライン消去",
     skillType: "vertical",
-    skillCharge: 13,
+    skillCharge: 14,
     baseScore: 130
   },
   {
@@ -51,26 +64,23 @@ const TSUM_CHARACTERS = [
     gachaWeight: 10,
     skillName: "ボム生成",
     skillType: "bomb",
-    skillCharge: 14,
-    baseScore: 150
-  },
-  {
-    id: "crown",
-    name: "キング",
-    emoji: "👑",
-    color: "#ffd166",
-    borderColor: "#b56576",
-    rarity: "SSR",
-    gachaWeight: 5,
-    skillName: "時間プラス+3秒",
-    skillType: "time",
-    skillCharge: 16,
-    baseScore: 200
+    skillCharge: 15,
+    baseScore: 140
   }
 ];
 
+// チェルナボーグのスキルで出現する「悪霊」
+const SPIRIT_CHAR = {
+  id: "spirit",
+  name: "悪霊",
+  emoji: "👻",
+  color: "#e0f2fe",
+  borderColor: "#38bdf8",
+  rarity: "SPECIAL"
+};
+
 const GACHA_COST = 3000;
-const SAVE_KEY = "cck_tsum_save_v1";
+const SAVE_KEY = "cck_tsum_save_v2";
 
 // =========================================================
 // セーブデータ管理
@@ -79,8 +89,8 @@ function loadSave() {
   const defaultSave = {
     coins: 10000,
     gems: 10,
-    myTsumId: TSUM_CHARACTERS[0].id,
-    owned: { [TSUM_CHARACTERS[0].id]: 1 } // id: スキルレベル
+    myTsumId: "chernabog",
+    owned: { chernabog: 1 } // 最初のマイツム：闇夜の魔神チェルナボーグ
   };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -101,6 +111,17 @@ function persistSave() {
 
 function getCharById(id) {
   return TSUM_CHARACTERS.find((c) => c.id === id) || TSUM_CHARACTERS[0];
+}
+
+function getMyTsumSkillLevel() {
+  return Math.min(6, saveData.owned[saveData.myTsumId] || 1);
+}
+
+function getRequiredCharge(charData, sl) {
+  if (charData.skillType === "chernabog") {
+    return Math.max(15, 21 - sl); // SL1:20, SL2:19 ... SL6:15
+  }
+  return charData.skillCharge;
 }
 
 // =========================================================
@@ -133,7 +154,8 @@ function renderHomeMyTsum() {
   const el = document.getElementById("home-my-tsum");
   el.style.background = c.color;
   el.style.borderColor = c.borderColor;
-  el.innerHTML = `<div>${c.emoji}</div><span class="name">${c.name}</span>`;
+  el.style.color = "#fff";
+  el.innerHTML = `<div>${c.emoji}</div><span class="name" style="color:${c.id === "chernabog" ? "#fff" : "#333"};text-align:center;padding:0 6px;">${c.name}</span>`;
 }
 
 function renderSelectGrid() {
@@ -146,7 +168,7 @@ function renderSelectGrid() {
     card.innerHTML = `
       <div class="emoji">${c.emoji}</div>
       <div class="name">${c.name}</div>
-      <div class="lv">${lv > 0 ? "Lv." + lv + " / " + c.rarity : "未所持"}</div>
+      <div class="lv">${lv > 0 ? "Lv." + Math.min(6, lv) + " / " + c.rarity : "未所持"}</div>
     `;
     if (lv > 0) {
       card.addEventListener("click", () => {
@@ -190,14 +212,34 @@ function drawGacha() {
     <div style="font-size:14px;font-weight:bold;color:#e76f51;">${prevLv === 0 ? "NEW!" : "SKILL UP!"} [${picked.rarity}]</div>
     <div class="gacha-emoji">${picked.emoji}</div>
     <div style="font-size:20px;font-weight:900;">${picked.name}</div>
-    <div style="font-size:13px;color:#555;margin-top:4px;">スキル: ${picked.skillName} (Lv.${prevLv + 1})</div>
+    <div style="font-size:13px;color:#555;margin-top:4px;">スキル: ${picked.skillName} (SL.${Math.min(6, prevLv + 1)})</div>
   `;
+}
+
+// =========================================================
+// 演出エフェクト管理
+// =========================================================
+let effects = []; // { type, x, y, r, maxR, alpha, color, text, vy }
+let skillBannerTimer = 0;
+let skillBannerText = "";
+
+function spawnRingEffect(x, y, maxR, color = "#ffbe0b") {
+  effects.push({ type: "ring", x, y, r: 10, maxR, alpha: 1, color });
+}
+
+function spawnTextEffect(x, y, text, color = "#fff") {
+  effects.push({ type: "text", x, y, text, alpha: 1, color, vy: -1.4 });
+}
+
+function triggerSkillCutin(text) {
+  skillBannerText = text;
+  skillBannerTimer = 1.1; // 秒
 }
 
 // =========================================================
 // ゲーム本体（Matter.js 物理演算）
 // =========================================================
-const { Engine, World, Bodies, Body, Events } = Matter;
+const { Engine, World, Bodies, Body } = Matter;
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -223,22 +265,29 @@ let feverTimeLeft = 0;
 let skillGauge = 0;
 let earnedCoins = 0;
 
-const TSUM_RADIUS = 24;
-const MAX_TSUMS = 46;
+// チェルナボーグ スキル状態
+let chernabogActive = false;
+let chernabogTimeLeft = 0;
+let chernabogMaxTime = 4.0;
+
+// 本家比率に合わせたツムサイズ（横幅に約6〜6.5個並ぶ大きさ）
+let TSUM_RADIUS = 28;
+const MAX_TSUMS = 42;
 
 function resizeCanvas() {
   const wrap = document.getElementById("canvas-wrap");
   canvas.width = wrap.clientWidth;
   canvas.height = wrap.clientHeight;
+  TSUM_RADIUS = Math.max(24, Math.floor(canvas.width / 13.4));
 }
 
 function buildWalls() {
   walls.forEach((w) => World.remove(world, w));
   const w = canvas.width;
   const h = canvas.height;
-  const thickness = 60;
+  const thickness = 80;
   walls = [
-    Bodies.rectangle(w / 2, h + thickness / 2, w + 100, thickness, { isStatic: true, friction: 0.4 }),
+    Bodies.rectangle(w / 2, h + thickness / 2, w + 120, thickness, { isStatic: true, friction: 0.45 }),
     Bodies.rectangle(-thickness / 2, h / 2, thickness, h * 3, { isStatic: true, friction: 0.2 }),
     Bodies.rectangle(w + thickness / 2, h / 2, thickness, h * 3, { isStatic: true, friction: 0.2 })
   ];
@@ -252,32 +301,48 @@ function chooseActivePool() {
   activePool = [myTsum, ...shuffled.slice(0, 4)];
 }
 
-function spawnTsum(isBomb = false, xPos = null, yPos = null) {
+function spawnTsum(kind = "normal", xPos = null, yPos = null, forcedChar = null) {
   const w = canvas.width;
   const x = xPos !== null ? xPos : TSUM_RADIUS + Math.random() * (w - TSUM_RADIUS * 2);
   const y = yPos !== null ? yPos : -TSUM_RADIUS - Math.random() * 140;
-  const radius = isBomb ? TSUM_RADIUS * 1.15 : TSUM_RADIUS;
-  const charData = isBomb ? null : activePool[Math.floor(Math.random() * activePool.length)];
+  const isBomb = kind === "bomb";
+  const isFlame = kind === "flame";
+  const radius = isBomb ? TSUM_RADIUS * 1.12 : TSUM_RADIUS;
+
+  let charData = null;
+  if (forcedChar) {
+    charData = forcedChar;
+  } else if (!isBomb && !isFlame) {
+    if (chernabogActive) {
+      const myTsum = getCharById(saveData.myTsumId);
+      // スキル中は悪霊多めで出現
+      charData = Math.random() < 0.65 ? SPIRIT_CHAR : myTsum;
+    } else {
+      charData = activePool[Math.floor(Math.random() * activePool.length)];
+    }
+  }
 
   const body = Bodies.circle(x, y, radius, {
-    restitution: 0.15,
-    friction: 0.25,
-    density: 0.002
+    restitution: 0.12,
+    friction: 0.28,
+    density: 0.0022
   });
 
   body.tsumData = {
     isBomb,
+    isFlame,
     char: charData,
     radius
   };
 
   tsums.push(body);
   World.add(world, body);
+  return body;
 }
 
 function refillTsums() {
   while (tsums.length < MAX_TSUMS) {
-    spawnTsum(false);
+    spawnTsum("normal");
   }
 }
 
@@ -288,13 +353,17 @@ function startGame() {
   if (engine) World.clear(world);
   engine = Engine.create();
   world = engine.world;
-  engine.gravity.y = 1.6;
+  engine.gravity.y = 1.65;
 
   tsums = [];
   chain = [];
+  effects = [];
   isDragging = false;
   gameRunning = true;
   gamePaused = false;
+  chernabogActive = false;
+  chernabogTimeLeft = 0;
+  skillBannerTimer = 0;
   document.body.classList.remove("fever");
 
   timeLeft = 60;
@@ -322,6 +391,24 @@ function gameTick() {
   if (!gameRunning || gamePaused) return;
 
   timeLeft = Math.max(0, timeLeft - 0.1);
+
+  if (skillBannerTimer > 0) {
+    skillBannerTimer = Math.max(0, skillBannerTimer - 0.1);
+  }
+
+  if (chernabogActive) {
+    chernabogTimeLeft = Math.max(0, chernabogTimeLeft - 0.1);
+    if (chernabogTimeLeft <= 0) {
+      chernabogActive = false;
+      // スキル終了時、残っている悪霊を通常のサブツムに戻す
+      tsums.forEach((t) => {
+        if (t.tsumData.char && t.tsumData.char.id === "spirit") {
+          const subs = activePool.slice(1);
+          t.tsumData.char = subs[Math.floor(Math.random() * subs.length)];
+        }
+      });
+    }
+  }
 
   if (comboTimer > 0) {
     comboTimer -= 0.1;
@@ -368,18 +455,24 @@ function updateGameHUD() {
   document.getElementById("fever-text").textContent = isFever ? "FEVER x3!" : "FEVER";
 
   const myTsum = getCharById(saveData.myTsumId);
-  const pct = Math.min(100, (skillGauge / myTsum.skillCharge) * 100);
+  const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
+  const pct = Math.min(100, (skillGauge / req) * 100);
   document.getElementById("skill-gauge-fill").style.width = `${pct}%`;
   const skillBtn = document.getElementById("btn-skill");
-  skillBtn.disabled = skillGauge < myTsum.skillCharge;
-  document.getElementById("skill-btn-label").textContent =
-    skillGauge >= myTsum.skillCharge ? `${myTsum.emoji} ${myTsum.skillName}!` : `SKILL ${Math.floor(pct)}%`;
+  skillBtn.disabled = skillGauge < req;
+
+  if (chernabogActive) {
+    document.getElementById("skill-btn-label").textContent = `😈 ${chernabogTimeLeft.toFixed(1)}s`;
+  } else {
+    document.getElementById("skill-btn-label").textContent =
+      skillGauge >= req ? `${myTsum.emoji} SKILL READY!` : `SKILL ${Math.floor(pct)}%`;
+  }
 }
 
 // =========================================================
-// 消去・ボム・スキル・フィーバー処理
+// 消去・ボム・炎・スキル・フィーバー処理
 // =========================================================
-function removeBodies(bodiesToRemove, isChainBonus = false) {
+function removeBodies(bodiesToRemove, isChainBonus = false, flameBonusCount = 0) {
   if (bodiesToRemove.length === 0) return;
 
   const unique = Array.from(new Set(bodiesToRemove));
@@ -390,6 +483,7 @@ function removeBodies(bodiesToRemove, isChainBonus = false) {
     if (b.tsumData && b.tsumData.char && b.tsumData.char.id === myTsum.id) {
       myTsumCleared++;
     }
+    spawnRingEffect(b.position.x, b.position.y, TSUM_RADIUS * 1.9, b.tsumData.isFlame ? "#ff4d6d" : "#ffd166");
     World.remove(world, b);
     tsums = tsums.filter((t) => t !== b);
   });
@@ -400,12 +494,18 @@ function removeBodies(bodiesToRemove, isChainBonus = false) {
   comboTimer = 3.0;
 
   const feverMult = isFever ? 3 : 1;
-  const chainMult = 1 + (count - 3) * 0.25;
-  const gainedScore = Math.floor(count * 100 * (1 + combo * 0.05) * feverMult * Math.max(1, chainMult));
+  const chainMult = 1 + Math.max(0, count - 3) * 0.28;
+  const gainedScore = Math.floor(count * 120 * (1 + combo * 0.05) * feverMult * chainMult);
   score += gainedScore;
-  earnedCoins += Math.floor(count * (count >= 5 ? 6 : 3));
 
-  skillGauge = Math.min(myTsum.skillCharge, skillGauge + myTsumCleared);
+  // 炎をチェルナボーグで巻き込むとコイン補正アップ
+  const coinBonus = flameBonusCount * 12;
+  earnedCoins += Math.floor(count * (count >= 7 ? 7 : 4)) + coinBonus;
+
+  const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
+  // スキル中はマイツムが溜まりにくい本家仕様
+  const chargeAdd = chernabogActive ? Math.floor(myTsumCleared * 0.4) : myTsumCleared;
+  skillGauge = Math.min(req, skillGauge + chargeAdd);
 
   if (!isFever) {
     feverGauge = Math.min(100, feverGauge + count * 3.5);
@@ -414,13 +514,16 @@ function removeBodies(bodiesToRemove, isChainBonus = false) {
       feverTimeLeft = 10;
       timeLeft += 5;
       document.body.classList.add("fever");
+      triggerSkillCutin("FEVER TIME!");
     }
   }
 
+  const last = unique[unique.length - 1];
+  spawnTextEffect(last.position.x, last.position.y - 10, `${count}消去! +${gainedScore.toLocaleString()}`, "#fff3b0");
+
   // 7チェーン以上でボム生成
   if (isChainBonus && count >= 7) {
-    const last = unique[unique.length - 1];
-    spawnTsum(true, last.position.x, last.position.y);
+    spawnTsum("bomb", last.position.x, last.position.y);
   }
 
   refillTsums();
@@ -430,6 +533,7 @@ function removeBodies(bodiesToRemove, isChainBonus = false) {
 function explodeBomb(bombBody) {
   const bx = bombBody.position.x;
   const by = bombBody.position.y;
+  spawnRingEffect(bx, by, TSUM_RADIUS * 3.9, "#ffdd57");
   const targets = tsums.filter((t) => {
     const dx = t.position.x - bx;
     const dy = t.position.y - by;
@@ -438,30 +542,90 @@ function explodeBomb(bombBody) {
   removeBodies(targets, false);
 }
 
+// 炎を単体タップで消す（周囲を小消去）
+function explodeFlameTap(flameBody) {
+  const fx = flameBody.position.x;
+  const fy = flameBody.position.y;
+  spawnRingEffect(fx, fy, TSUM_RADIUS * 3.0, "#ff4d6d");
+  const targets = tsums.filter((t) => Math.hypot(t.position.x - fx, t.position.y - fy) <= TSUM_RADIUS * 2.5);
+  removeBodies(targets, false);
+}
+
+// チェルナボーグをつなげて離した時：周囲＆炎を巻き込んで大消去！
+function executeChernabogChain(chainBodies) {
+  let targets = new Set(chainBodies);
+  let flameCount = 0;
+
+  chainBodies.forEach((b) => {
+    const bx = b.position.x;
+    const by = b.position.y;
+    spawnRingEffect(bx, by, TSUM_RADIUS * 3.4, "#c77dff");
+
+    tsums.forEach((t) => {
+      if (t.tsumData.isBomb) return; // ボムは巻き込まない本家仕様
+      const d = Math.hypot(t.position.x - bx, t.position.y - by);
+      if (d <= TSUM_RADIUS * 2.9) {
+        targets.add(t);
+        if (t.tsumData.isFlame) {
+          flameCount++;
+          // 炎が爆発してさらに周囲を巻き込む！
+          spawnRingEffect(t.position.x, t.position.y, TSUM_RADIUS * 4.2, "#ff006e");
+          tsums.forEach((t2) => {
+            if (t2.tsumData.isBomb) return;
+            if (Math.hypot(t2.position.x - t.position.x, t2.position.y - t.position.y) <= TSUM_RADIUS * 3.4) {
+              targets.add(t2);
+            }
+          });
+        }
+      }
+    });
+  });
+
+  removeBodies(Array.from(targets), true, flameCount);
+}
+
 function triggerSkill() {
   const myTsum = getCharById(saveData.myTsumId);
-  if (skillGauge < myTsum.skillCharge || !gameRunning) return;
+  const sl = getMyTsumSkillLevel();
+  const req = getRequiredCharge(myTsum, sl);
+  if (skillGauge < req || !gameRunning) return;
   skillGauge = 0;
 
   const w = canvas.width;
   const h = canvas.height;
-  let targets = [];
 
-  if (myTsum.skillType === "horizontal") {
-    targets = tsums.filter((t) => Math.abs(t.position.y - h * 0.55) < 75);
+  if (myTsum.skillType === "chernabog") {
+    // 闇夜の魔神チェルナボーグ スキル完全再現
+    chernabogActive = true;
+    chernabogMaxTime = 4.0 + (sl - 1) * 0.8; // SL1:4.0s -> SL6:8.0s
+    chernabogTimeLeft = chernabogMaxTime;
+    triggerSkillCutin("闇夜の魔神！");
+    spawnRingEffect(w / 2, h / 2, w * 0.8, "#9d4edd");
+
+    // 盤面のツムをチェルナボーグと悪霊の2種類だけに変化（悪霊多め）
+    tsums.forEach((t) => {
+      if (t.tsumData.isBomb || t.tsumData.isFlame) return;
+      t.tsumData.char = Math.random() < 0.65 ? SPIRIT_CHAR : myTsum;
+    });
+  } else if (myTsum.skillType === "horizontal") {
+    triggerSkillCutin("横ライン消去！");
+    const targets = tsums.filter((t) => Math.abs(t.position.y - h * 0.55) < TSUM_RADIUS * 2.5);
+    removeBodies(targets, false);
   } else if (myTsum.skillType === "vertical") {
-    targets = tsums.filter((t) => Math.abs(t.position.x - w * 0.5) < 65);
+    triggerSkillCutin("縦ライン消去！");
+    const targets = tsums.filter((t) => Math.abs(t.position.x - w * 0.5) < TSUM_RADIUS * 2.5);
+    removeBodies(targets, false);
   } else if (myTsum.skillType === "center") {
-    targets = tsums.filter((t) => Math.hypot(t.position.x - w / 2, t.position.y - h * 0.58) < 115);
+    triggerSkillCutin("中央消去！");
+    const targets = tsums.filter((t) => Math.hypot(t.position.x - w / 2, t.position.y - h * 0.58) < TSUM_RADIUS * 4.2);
+    removeBodies(targets, false);
   } else if (myTsum.skillType === "bomb") {
-    spawnTsum(true, w * 0.3, h * 0.3);
-    spawnTsum(true, w * 0.5, h * 0.25);
-    spawnTsum(true, w * 0.7, h * 0.3);
-  } else if (myTsum.skillType === "time") {
-    timeLeft += 3;
+    triggerSkillCutin("ボム生成！");
+    spawnTsum("bomb", w * 0.3, h * 0.3);
+    spawnTsum("bomb", w * 0.5, h * 0.25);
+    spawnTsum("bomb", w * 0.7, h * 0.3);
   }
 
-  if (targets.length > 0) removeBodies(targets, false);
   updateGameHUD();
 }
 
@@ -507,6 +671,10 @@ function onPointerDown(e) {
     explodeBomb(hit);
     return;
   }
+  if (hit.tsumData.isFlame) {
+    explodeFlameTap(hit);
+    return;
+  }
 
   isDragging = true;
   chain = [hit];
@@ -517,12 +685,11 @@ function onPointerMove(e) {
   e.preventDefault();
   const pos = getPointerPos(e);
   const hit = findTsumAt(pos.x, pos.y);
-  if (!hit || hit.tsumData.isBomb) return;
+  if (!hit || hit.tsumData.isBomb || hit.tsumData.isFlame) return;
 
   const first = chain[0];
   if (hit.tsumData.char.id !== first.tsumData.char.id) return;
 
-  // 1つ前に戻ったら解除
   if (chain.length >= 2 && hit === chain[chain.length - 2]) {
     chain.pop();
     return;
@@ -540,8 +707,28 @@ function onPointerMove(e) {
 function onPointerUp() {
   if (!isDragging) return;
   isDragging = false;
+
   if (chain.length >= 3) {
-    removeBodies(chain, true);
+    const charId = chain[0].tsumData.char.id;
+    if (charId === "spirit") {
+      // 悪霊をつなげると「炎」に変化！
+      const last = chain[chain.length - 1];
+      const fx = last.position.x;
+      const fy = last.position.y;
+      chain.forEach((b) => {
+        spawnRingEffect(b.position.x, b.position.y, TSUM_RADIUS * 1.8, "#ff7b00");
+        World.remove(world, b);
+        tsums = tsums.filter((t) => t !== b);
+      });
+      spawnTsum("flame", fx, fy);
+      spawnTextEffect(fx, fy - 12, "炎 出現！", "#ff9f1c");
+      refillTsums();
+    } else if (charId === "chernabog" && chernabogActive) {
+      // スキル中にチェルナボーグをつなげると周囲＆炎を巻き込んで大消去！
+      executeChernabogChain(chain);
+    } else {
+      removeBodies(chain, true);
+    }
   }
   chain = [];
 }
@@ -569,10 +756,16 @@ function loop() {
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+  // チェルナボーグ スキル中は盤面が闇夜オーラに包まれる
+  if (chernabogActive) {
+    ctx.fillStyle = "rgba(43, 16, 85, 0.45)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
   // ツム描画
   tsums.forEach((b) => {
     const { x, y } = b.position;
-    const { isBomb, char, radius } = b.tsumData;
+    const { isBomb, isFlame, char, radius } = b.tsumData;
     const selected = chain.includes(b);
 
     ctx.save();
@@ -588,17 +781,27 @@ function render() {
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#ffd166";
       ctx.stroke();
-      ctx.font = `${Math.floor(radius * 1.1)}px sans-serif`;
+      ctx.font = `${Math.floor(radius * 1.15)}px sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("💣", 0, 2);
+    } else if (isFlame) {
+      ctx.fillStyle = "#ff4d6d";
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#ffd166";
+      ctx.stroke();
+      ctx.font = `${Math.floor(radius * 1.2)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🔥", 0, 2);
     } else {
       ctx.fillStyle = char.color;
       ctx.fill();
       ctx.lineWidth = selected ? 5 : 3;
       ctx.strokeStyle = selected ? "#ff006e" : char.borderColor;
       ctx.stroke();
-      ctx.font = `${Math.floor(radius * 1.1)}px sans-serif`;
+      ctx.font = `${Math.floor(radius * 1.15)}px sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(char.emoji, 0, 2);
@@ -614,11 +817,63 @@ function render() {
     for (let i = 1; i < chain.length; i++) {
       ctx.lineTo(chain[i].position.x, chain[i].position.y);
     }
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
-    ctx.lineWidth = 8;
+    ctx.strokeStyle = chernabogActive ? "rgba(199, 125, 255, 0.9)" : "rgba(255, 255, 255, 0.9)";
+    ctx.lineWidth = 10;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // エフェクト描画
+  for (let i = effects.length - 1; i >= 0; i--) {
+    const ef = effects[i];
+    if (ef.type === "ring") {
+      ef.r += (ef.maxR - ef.r) * 0.18;
+      ef.alpha -= 0.05;
+      if (ef.alpha <= 0) {
+        effects.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = ef.alpha;
+      ctx.beginPath();
+      ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
+      ctx.strokeStyle = ef.color;
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.restore();
+    } else if (ef.type === "text") {
+      ef.y += ef.vy;
+      ef.alpha -= 0.025;
+      if (ef.alpha <= 0) {
+        effects.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = ef.alpha;
+      ctx.font = "900 18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#000";
+      ctx.fillText(ef.text, ef.x + 1, ef.y + 1);
+      ctx.fillStyle = ef.color;
+      ctx.fillText(ef.text, ef.x, ef.y);
+      ctx.restore();
+    }
+  }
+
+  // スキル発動カットイン演出
+  if (skillBannerTimer > 0) {
+    ctx.save();
+    ctx.fillStyle = `rgba(20, 0, 40, ${Math.min(0.65, skillBannerTimer)})`;
+    ctx.fillRect(0, canvas.height * 0.35, canvas.width, 90);
+    ctx.font = "900 32px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff";
+    ctx.shadowColor = "#c77dff";
+    ctx.shadowBlur = 18;
+    ctx.fillText(skillBannerText, canvas.width / 2, canvas.height * 0.35 + 45);
     ctx.restore();
   }
 }
