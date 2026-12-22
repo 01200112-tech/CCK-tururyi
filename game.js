@@ -4,7 +4,7 @@
 const TSUM_CHARACTERS = [
   {
     id: "chernabog",
-    name: "闇夜の魔人チェルナボーグ",
+    name: "闇夜の魔神チェルナボーグ",
     emoji: "😈",
     color: "#2b1055",
     borderColor: "#b5179e",
@@ -90,7 +90,7 @@ function loadSave() {
     coins: 10000,
     gems: 10,
     myTsumId: "chernabog",
-    owned: { chernabog: 1 } // 最初のマイツム：闇夜の魔人チェルナボーグ
+    owned: { chernabog: 1 } // 最初のマイツム：闇夜の魔神チェルナボーグ
   };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -270,7 +270,7 @@ let chernabogActive = false;
 let chernabogTimeLeft = 0;
 let chernabogMaxTime = 4.0;
 
-// 本家比率に合わせたツムサイズ＆ツム数（45個）
+// 本家比率に合わせたツムサイズ＆ツム数（45個固定）
 let TSUM_RADIUS = 28;
 const MAX_TSUMS = 45;
 
@@ -287,9 +287,9 @@ function buildWalls() {
   const h = canvas.height;
   const thickness = 80;
   walls = [
-    Bodies.rectangle(w / 2, h + thickness / 2, w + 120, thickness, { isStatic: true, friction: 0.45 }),
-    Bodies.rectangle(-thickness / 2, h / 2, thickness, h * 3, { isStatic: true, friction: 0.2 }),
-    Bodies.rectangle(w + thickness / 2, h / 2, thickness, h * 3, { isStatic: true, friction: 0.2 })
+    Bodies.rectangle(w / 2, h + thickness / 2, w + 120, thickness, { isStatic: true, friction: 0.6 }),
+    Bodies.rectangle(-thickness / 2, h / 2, thickness, h * 3, { isStatic: true, friction: 0.3 }),
+    Bodies.rectangle(w + thickness / 2, h / 2, thickness, h * 3, { isStatic: true, friction: 0.3 })
   ];
   World.add(world, walls);
 }
@@ -301,10 +301,14 @@ function chooseActivePool() {
   activePool = [myTsum, ...shuffled.slice(0, 4)];
 }
 
+function getNormalTsumCount() {
+  return tsums.filter((t) => !t.tsumData.isBomb).length;
+}
+
 function spawnTsum(kind = "normal", xPos = null, yPos = null, forcedChar = null) {
   const w = canvas.width;
   const x = xPos !== null ? xPos : TSUM_RADIUS + Math.random() * (w - TSUM_RADIUS * 2);
-  const y = yPos !== null ? yPos : -TSUM_RADIUS - Math.random() * 140;
+  const y = yPos !== null ? yPos : -TSUM_RADIUS - Math.random() * 80;
   const isBomb = kind === "bomb";
   const isFlame = kind === "flame";
   const radius = isBomb ? TSUM_RADIUS * 1.12 : TSUM_RADIUS;
@@ -315,17 +319,18 @@ function spawnTsum(kind = "normal", xPos = null, yPos = null, forcedChar = null)
   } else if (!isBomb && !isFlame) {
     if (chernabogActive) {
       const myTsum = getCharById(saveData.myTsumId);
-      // スキル中は悪霊多めで出現
       charData = Math.random() < 0.65 ? SPIRIT_CHAR : myTsum;
     } else {
       charData = activePool[Math.floor(Math.random() * activePool.length)];
     }
   }
 
+  // 本家らしい重みのある動き（跳ねない・プルプル揺れない）
   const body = Bodies.circle(x, y, radius, {
-    restitution: 0.12,
-    friction: 0.28,
-    density: 0.0022
+    restitution: 0.02,
+    friction: 0.4,
+    frictionAir: 0.03,
+    density: 0.003
   });
 
   body.tsumData = {
@@ -340,9 +345,35 @@ function spawnTsum(kind = "normal", xPos = null, yPos = null, forcedChar = null)
   return body;
 }
 
+// 開始時に空中からドサッと落とさず、本家のように最初から積もった状態で配置する
+function populateInitialTsums() {
+  const w = canvas.width;
+  const h = canvas.height;
+  const cols = 6;
+  const spacingX = (w - TSUM_RADIUS * 2) / (cols - 1);
+  const spacingY = TSUM_RADIUS * 1.95;
+
+  let count = 0;
+  let row = 0;
+  while (count < MAX_TSUMS) {
+    for (let col = 0; col < cols && count < MAX_TSUMS; col++) {
+      const offsetX = row % 2 === 1 ? spacingX * 0.15 : -spacingX * 0.15;
+      const jitterX = (Math.random() - 0.5) * 6;
+      const x = Math.min(w - TSUM_RADIUS, Math.max(TSUM_RADIUS, TSUM_RADIUS + col * spacingX + offsetX + jitterX));
+      const y = h - TSUM_RADIUS - row * spacingY - Math.random() * 6;
+      spawnTsum("normal", x, y);
+      count++;
+    }
+    row++;
+  }
+}
+
+// ボム以外の通常ツムが常に MAX_TSUMS（45個）になるようにだけ補充する
 function refillTsums() {
-  while (tsums.length < MAX_TSUMS) {
-    spawnTsum("normal");
+  let missing = MAX_TSUMS - getNormalTsumCount();
+  for (let i = 0; i < missing; i++) {
+    const spawnY = -TSUM_RADIUS - i * (TSUM_RADIUS * 1.6);
+    spawnTsum("normal", null, spawnY);
   }
 }
 
@@ -353,7 +384,7 @@ function startGame() {
   if (engine) World.clear(world);
   engine = Engine.create();
   world = engine.world;
-  engine.gravity.y = 1.65;
+  engine.gravity.y = 2.0;
 
   tsums = [];
   chain = [];
@@ -379,7 +410,7 @@ function startGame() {
 
   chooseActivePool();
   buildWalls();
-  refillTsums();
+  populateInitialTsums();
   updateGameHUD();
 
   if (timerInterval) clearInterval(timerInterval);
@@ -470,6 +501,30 @@ function updateGameHUD() {
 }
 
 // =========================================================
+// つながっている炎をすべて集めるヘルパー
+// =========================================================
+function collectConnectedFlames(startFlames) {
+  const visited = new Set();
+  const queue = [...startFlames];
+  startFlames.forEach((f) => visited.add(f));
+
+  const connectDist = TSUM_RADIUS * 3.8;
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    tsums.forEach((t) => {
+      if (!t.tsumData.isFlame || visited.has(t)) return;
+      const d = Math.hypot(t.position.x - current.position.x, t.position.y - current.position.y);
+      if (d <= connectDist) {
+        visited.add(t);
+        queue.push(t);
+      }
+    });
+  }
+  return Array.from(visited);
+}
+
+// =========================================================
 // 消去・ボム・炎・スキル・フィーバー処理
 // =========================================================
 function removeBodies(bodiesToRemove, isChainBonus = false, flameBonusCount = 0) {
@@ -498,12 +553,11 @@ function removeBodies(bodiesToRemove, isChainBonus = false, flameBonusCount = 0)
   const gainedScore = Math.floor(count * 120 * (1 + combo * 0.05) * feverMult * chainMult);
   score += gainedScore;
 
-  // 炎をチェルナボーグで巻き込むとコイン補正+3段階相当のボーナス
+  // 炎を巻き込むとコイン補正+3段階相当のボーナス
   const coinBonus = flameBonusCount * 15;
   earnedCoins += Math.floor(count * (count >= 7 ? 7 : 4)) + coinBonus;
 
   const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
-  // スキル中はマイツムが溜まりにくい本家仕様
   const chargeAdd = chernabogActive ? Math.floor(myTsumCleared * 0.4) : myTsumCleared;
   skillGauge = Math.min(req, skillGauge + chargeAdd);
 
@@ -530,11 +584,14 @@ function removeBodies(bodiesToRemove, isChainBonus = false, flameBonusCount = 0)
   updateGameHUD();
 }
 
+// ボムは他のボムを連鎖して消さない
 function explodeBomb(bombBody) {
   const bx = bombBody.position.x;
   const by = bombBody.position.y;
   spawnRingEffect(bx, by, TSUM_RADIUS * 3.9, "#ffdd57");
   const targets = tsums.filter((t) => {
+    if (t === bombBody) return true;
+    if (t.tsumData.isBomb) return false;
     const dx = t.position.x - bx;
     const dy = t.position.y - by;
     return Math.hypot(dx, dy) <= TSUM_RADIUS * 3.6;
@@ -542,16 +599,19 @@ function explodeBomb(bombBody) {
   removeBodies(targets, false);
 }
 
-// 炎を単体タップで消す（本家同様：その炎だけが消える）
+// 炎をタップした時：つながっている炎すべてが消える
 function popFlameTap(flameBody) {
-  spawnRingEffect(flameBody.position.x, flameBody.position.y, TSUM_RADIUS * 2.2, "#ff4d6d");
-  removeBodies([flameBody], false);
+  const connectedFlames = collectConnectedFlames([flameBody]);
+  connectedFlames.forEach((f) => {
+    spawnRingEffect(f.position.x, f.position.y, TSUM_RADIUS * 2.5, "#ff4d6d");
+  });
+  removeBodies(connectedFlames, false, connectedFlames.length);
 }
 
-// チェルナボーグをつなげて離した時：周囲＆炎を巻き込んで大消去！
+// スキル中にチェルナボーグを消すと、つながっている炎すべて＋周囲が消える
 function executeChernabogChain(chainBodies) {
   let targets = new Set(chainBodies);
-  let flameCount = 0;
+  let startFlames = [];
 
   chainBodies.forEach((b) => {
     const bx = b.position.x;
@@ -559,26 +619,33 @@ function executeChernabogChain(chainBodies) {
     spawnRingEffect(bx, by, TSUM_RADIUS * 3.4, "#c77dff");
 
     tsums.forEach((t) => {
-      if (t.tsumData.isBomb) return; // ボムは巻き込まない本家仕様
+      if (t.tsumData.isBomb) return;
       const d = Math.hypot(t.position.x - bx, t.position.y - by);
       if (d <= TSUM_RADIUS * 2.9) {
         targets.add(t);
         if (t.tsumData.isFlame) {
-          flameCount++;
-          // 炎を巻き込むと周囲を大消去！
-          spawnRingEffect(t.position.x, t.position.y, TSUM_RADIUS * 4.2, "#ff006e");
-          tsums.forEach((t2) => {
-            if (t2.tsumData.isBomb) return;
-            if (Math.hypot(t2.position.x - t.position.x, t2.position.y - t.position.y) <= TSUM_RADIUS * 3.4) {
-              targets.add(t2);
-            }
-          });
+          startFlames.push(t);
         }
       }
     });
   });
 
-  removeBodies(Array.from(targets), true, flameCount);
+  let allConnectedFlames = [];
+  if (startFlames.length > 0) {
+    allConnectedFlames = collectConnectedFlames(startFlames);
+    allConnectedFlames.forEach((f) => {
+      targets.add(f);
+      spawnRingEffect(f.position.x, f.position.y, TSUM_RADIUS * 4.0, "#ff006e");
+      tsums.forEach((t2) => {
+        if (t2.tsumData.isBomb) return;
+        if (Math.hypot(t2.position.x - f.position.x, t2.position.y - f.position.y) <= TSUM_RADIUS * 3.2) {
+          targets.add(t2);
+        }
+      });
+    });
+  }
+
+  removeBodies(Array.from(targets), true, allConnectedFlames.length);
 }
 
 function triggerSkill() {
@@ -592,29 +659,27 @@ function triggerSkill() {
   const h = canvas.height;
 
   if (myTsum.skillType === "chernabog") {
-    // 闇夜の魔神チェルナボーグ スキル完全再現
     chernabogActive = true;
-    chernabogMaxTime = 4.0 + (sl - 1) * 0.8; // SL1:4.0s -> SL6:8.0s
+    chernabogMaxTime = 4.0 + (sl - 1) * 0.8;
     chernabogTimeLeft = chernabogMaxTime;
     triggerSkillCutin("闇夜の魔人！");
     spawnRingEffect(w / 2, h / 2, w * 0.8, "#9d4edd");
 
-    // 盤面のツムをチェルナボーグと悪霊の2種類だけに変化（悪霊多め）
     tsums.forEach((t) => {
       if (t.tsumData.isBomb || t.tsumData.isFlame) return;
       t.tsumData.char = Math.random() < 0.65 ? SPIRIT_CHAR : myTsum;
     });
   } else if (myTsum.skillType === "horizontal") {
     triggerSkillCutin("横ライン消去！");
-    const targets = tsums.filter((t) => Math.abs(t.position.y - h * 0.55) < TSUM_RADIUS * 2.5);
+    const targets = tsums.filter((t) => !t.tsumData.isBomb && Math.abs(t.position.y - h * 0.55) < TSUM_RADIUS * 2.5);
     removeBodies(targets, false);
   } else if (myTsum.skillType === "vertical") {
     triggerSkillCutin("縦ライン消去！");
-    const targets = tsums.filter((t) => Math.abs(t.position.x - w * 0.5) < TSUM_RADIUS * 2.5);
+    const targets = tsums.filter((t) => !t.tsumData.isBomb && Math.abs(t.position.x - w * 0.5) < TSUM_RADIUS * 2.5);
     removeBodies(targets, false);
   } else if (myTsum.skillType === "center") {
     triggerSkillCutin("中央消去！");
-    const targets = tsums.filter((t) => Math.hypot(t.position.x - w / 2, t.position.y - h * 0.58) < TSUM_RADIUS * 4.2);
+    const targets = tsums.filter((t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.58) < TSUM_RADIUS * 4.2);
     removeBodies(targets, false);
   } else if (myTsum.skillType === "bomb") {
     triggerSkillCutin("ボム生成！");
@@ -637,7 +702,7 @@ function shuffleTsums() {
 }
 
 // =========================================================
-// タッチ・マウス操作（本家並みにヌルヌルつながる改善版）
+// タッチ・マウス操作
 // =========================================================
 let lastPointerPos = null;
 
@@ -670,7 +735,6 @@ function tryAddToChain(hit) {
   const first = chain[0];
   if (hit.tsumData.char.id !== first.tsumData.char.id) return;
 
-  // 1つ前に戻ったら解除
   if (chain.length >= 2 && hit === chain[chain.length - 2]) {
     chain.pop();
     return;
@@ -737,7 +801,6 @@ function onPointerUp() {
     const charId = first && first.tsumData && first.tsumData.char ? first.tsumData.char.id : null;
 
     if (charId === "spirit") {
-      // 【本家仕様】悪霊（👻）を3個以上つなげて離すと、つなげた悪霊すべてがその場で「炎（🔥）」に変化！
       chain.forEach((b) => {
         b.tsumData.isFlame = true;
         b.tsumData.char = null;
@@ -746,7 +809,6 @@ function onPointerUp() {
       const last = chain[chain.length - 1];
       spawnTextEffect(last.position.x, last.position.y - 18, `🔥 ${chain.length}個が炎に変化！`, "#ffbe0b");
     } else if (charId === "chernabog" && chernabogActive) {
-      // スキル中にチェルナボーグをつなげると周囲＆炎を巻き込んで大消去！
       executeChernabogChain(chain);
     } else {
       removeBodies(chain, true);
@@ -778,13 +840,11 @@ function loop() {
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // チェルナボーグ スキル中は盤面が闇夜オーラに包まれる
   if (chernabogActive) {
     ctx.fillStyle = "rgba(43, 16, 85, 0.45)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
-  // ツム描画
   tsums.forEach((b) => {
     const { x, y } = b.position;
     const { isBomb, isFlame, char, radius } = b.tsumData;
@@ -834,7 +894,6 @@ function render() {
     ctx.restore();
   });
 
-  // チェーンライン描画
   if (chain.length >= 2) {
     ctx.save();
     ctx.beginPath();
@@ -850,7 +909,6 @@ function render() {
     ctx.restore();
   }
 
-  // エフェクト描画
   for (let i = effects.length - 1; i >= 0; i--) {
     const ef = effects[i];
     if (ef.type === "ring") {
@@ -887,7 +945,6 @@ function render() {
     }
   }
 
-  // スキル発動カットイン演出
   if (skillBannerTimer > 0) {
     ctx.save();
     ctx.fillStyle = `rgba(20, 0, 40, ${Math.min(0.65, skillBannerTimer)})`;
