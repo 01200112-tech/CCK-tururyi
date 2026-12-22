@@ -709,19 +709,24 @@ function onPointerUp() {
   isDragging = false;
 
   if (chain.length >= 3) {
-    const charId = chain[0].tsumData.char.id;
+    const first = chain[0];
+    const charId = first && first.tsumData && first.tsumData.char ? first.tsumData.char.id : null;
+
     if (charId === "spirit") {
-      // 悪霊をつなげると「炎」に変化！
+      // 悪霊（👻）を3個以上つなげて離すと「炎（🔥）」に変身！
       const last = chain[chain.length - 1];
       const fx = last.position.x;
       const fy = last.position.y;
+
       chain.forEach((b) => {
-        spawnRingEffect(b.position.x, b.position.y, TSUM_RADIUS * 1.8, "#ff7b00");
+        spawnRingEffect(b.position.x, b.position.y, TSUM_RADIUS * 1.9, "#ff7b00");
         World.remove(world, b);
         tsums = tsums.filter((t) => t !== b);
       });
-      spawnTsum("flame", fx, fy);
-      spawnTextEffect(fx, fy - 12, "炎 出現！", "#ff9f1c");
+
+      const flameBody = spawnTsum("flame", fx, fy);
+      Body.setVelocity(flameBody, { x: 0, y: -3 });
+      spawnTextEffect(fx, fy - 18, "🔥炎に変身！", "#ffbe0b");
       refillTsums();
     } else if (charId === "chernabog" && chernabogActive) {
       // スキル中にチェルナボーグをつなげると周囲＆炎を巻き込んで大消去！
@@ -788,10 +793,13 @@ function render() {
     } else if (isFlame) {
       ctx.fillStyle = "#ff4d6d";
       ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = "#ffd166";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#fff3b0";
+      ctx.shadowColor = "#ff9f1c";
+      ctx.shadowBlur = 16;
       ctx.stroke();
-      ctx.font = `${Math.floor(radius * 1.2)}px sans-serif`;
+      ctx.shadowBlur = 0;
+      ctx.font = `${Math.floor(radius * 1.3)}px sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("🔥", 0, 2);
