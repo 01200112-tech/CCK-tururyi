@@ -1,0 +1,341 @@
+// =========================================================
+// 新ツム：少年探偵団セット（完全版）
+// =========================================================
+const CONAN_TSUM = { id: "conan", name: "コナン", emoji: "👓", color: "#1d3557", borderColor: "#e63946", rarity: "SET" };
+const GENTA_TSUM = { id: "genta", name: "元太", emoji: "🍚", color: "#d62828", borderColor: "#ffb703", rarity: "SET" };
+const MITSUHIKO_TSUM = { id: "mitsuhiko", name: "光彦", emoji: "💡", color: "#f4a261", borderColor: "#2a9d8f", rarity: "SET" };
+const AYUMI_TSUM = { id: "ayumi", name: "歩美", emoji: "🎀", color: "#ff758f", borderColor: "#fff", rarity: "SET" };
+const HAIBARA_TSUM = { id: "haibara", name: "灰原", emoji: "🧪", color: "#7209b7", borderColor: "#c77dff", rarity: "SET" };
+
+let dbComboActive = false;
+let dbComboTimeLeft = 0;
+let dbGentaTimeLeft = 0;
+let dbMitsuhikoTimeLeft = 0;
+let dbAyumiTimeLeft = 0;
+let dbReceivers = { genta: false, mitsuhiko: false, conan: false, ayumi: false };
+
+// プレミアムBOXのバナーを最新仕様に自動更新
+const origRenderGachaBannerDB = window.renderGachaBanner;
+if (typeof origRenderGachaBannerDB === "function") {
+  window.renderGachaBanner = function () {
+    const res = origRenderGachaBannerDB.apply(this, arguments);
+    if (typeof currentGachaBox !== "undefined" && currentGachaBox === "premium") {
+      const banner = document.getElementById("xmas-gacha-banner");
+      if (banner) {
+        banner.innerHTML = `
+          <div style="font-weight:900;font-size:15px;color:#ffd166;">🎁 プレミアムBOX（全20体）</div>
+          <div style="font-size:11px;margin-top:4px;line-height:1.4;">当たり枠(5%)：<b>少年探偵団セット</b><br>常駐19体(合計95%)：縦・横・中央・ランダム消去 ほか</div>
+        `;
+      }
+    }
+    return res;
+  };
+}
+
+// 必要ツム数：SL.1=30、上がるごとに-2（SL.6=20）
+const origGetReqDB = window.getRequiredCharge;
+if (typeof origGetReqDB === "function") {
+  window.getRequiredCharge = function (charData, sl) {
+    if (charData && charData.id === "detective_boys") {
+      return Math.max(20, 30 - (sl - 1) * 2);
+    }
+    return origGetReqDB.apply(this, arguments);
+  };
+}
+
+// 盤面ツムプール
+const origChoosePoolDB = window.chooseActivePool;
+if (typeof origChoosePoolDB === "function") {
+  window.chooseActivePool = function () {
+    const myTsum = getCharById(saveData.myTsumId);
+    if (myTsum && myTsum.id === "detective_boys") {
+      activePool = saveData.use5to4
+        ? [CONAN_TSUM, GENTA_TSUM, MITSUHIKO_TSUM, AYUMI_TSUM]
+        : [CONAN_TSUM, GENTA_TSUM, MITSUHIKO_TSUM, AYUMI_TSUM, HAIBARA_TSUM];
+      return;
+    }
+    return origChoosePoolDB.apply(this, arguments);
+  };
+}
+
+function ensureDetectiveHUD() {
+  let el = document.getElementById("detective-receivers-hud");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "detective-receivers-hud";
+    el.style.cssText =
+      "display:none;position:absolute;bottom:78px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);border:2px solid #ffd166;border-radius:16px;padding:4px 10px;z-index:22;gap:6px;align-items:center;pointer-events:none;white-space:nowrap;";
+    const gameScreen = document.getElementById("screen-game");
+    if (gameScreen) gameScreen.appendChild(el);
+  }
+  return el;
+}
+
+function updateDetectiveHUD() {
+  const el = ensureDetectiveHUD();
+  const myTsum = getCharById(saveData.myTsumId);
+  if (!myTsum || myTsum.id !== "detective_boys" || !gameRunning) {
+    el.style.display = "none";
+    return;
+  }
+  el.style.display = "flex";
+  const badge = (key, label, color) => {
+    const on = dbReceivers[key];
+    return `<div style="padding:3px 7px;border-radius:10px;font-size:11px;font-weight:900;border:2px solid ${on ? color : "#555"};background:${on ? color : "#111"};color:${on ? "#000" : "#777"};box-shadow:${on ? "0 0 8px " + color : "none"};">📻${label}</div>`;
+  };
+  el.innerHTML =
+    badge("genta", "元", "#ffb703") +
+    badge("mitsuhiko", "光", "#80ed99") +
+    badge("conan", "コ", "#90e0ef") +
+    badge("ayumi", "歩", "#ff758f") +
+    (dbComboActive
+      ? `<span style="color:#ffd166;font-size:12px;font-weight:900;margin-left:4px;">${dbComboTimeLeft.toFixed(1)}s</span>`
+      : "");
+}
+
+const origStartDB = window.startGame;
+if (typeof origStartDB === "function") {
+  window.startGame = function () {
+    dbComboActive = false;
+    dbComboTimeLeft = 0;
+    dbGentaTimeLeft = 0;
+    dbMitsuhikoTimeLeft = 0;
+    dbAyumiTimeLeft = 0;
+    dbReceivers = { genta: false, mitsuhiko: false, conan: false, ayumi: false };
+    const res = origStartDB.apply(this, arguments);
+    updateDetectiveHUD();
+    return res;
+  };
+}
+
+// スキル発動
+const origTriggerDB = window.triggerSkill;
+if (typeof origTriggerDB === "function") {
+  window.triggerSkill = function () {
+    const myTsum = getCharById(saveData.myTsumId);
+    if (!myTsum || myTsum.id !== "detective_boys") {
+      return origTriggerDB.apply(this, arguments);
+    }
+
+    const sl = getMyTsumSkillLevel();
+    const req = getRequiredCharge(myTsum, sl);
+    if (skillGauge < req || !gameRunning || isSkillAnimating) return;
+    skillGauge = 0;
+
+    if (!dbComboActive) {
+      dbComboActive = true;
+      dbComboTimeLeft = 7.0 + (sl - 1) * 1.0;
+      dbReceivers = { genta: false, mitsuhiko: false, conan: false, ayumi: false };
+      triggerSkillCutin(`🕵️ コンボ時間スタート！(${dbComboTimeLeft.toFixed(0)}秒)`, 1.2);
+      flashColor = "#ffd166";
+      flashAlpha = 0.45;
+      spawnRingEffect(canvas.width / 2, canvas.height / 2, canvas.width * 0.9, "#ffd166");
+    } else {
+      const members = ["genta", "mitsuhiko", "conan", "ayumi"];
+      const picked = members[Math.floor(Math.random() * members.length)];
+      triggerDetectiveMember(picked, sl);
+    }
+
+    updateDetectiveHUD();
+    updateGameHUD();
+  };
+}
+
+function triggerDetectiveMember(member, sl) {
+  const w = canvas.width;
+  const h = canvas.height;
+
+  if (member === "genta") {
+    const dur = 3.0 + (sl - 1) * 0.5;
+    dbGentaTimeLeft = Math.max(dbGentaTimeLeft, dur);
+    dbReceivers.genta = true;
+    triggerSkillCutin(`🍚 元太！巨大化 (${dur.toFixed(1)}s)`, 1.0);
+    flashColor = "#ffb703";
+    flashAlpha = 0.4;
+    screenShakeTimer = 0.25;
+    spawnRingEffect(w / 2, h / 2, w * 0.8, "#ffb703");
+    spawnBurstParticles(w / 2, h / 2, 12, "#ffb703", "🍚");
+  } else if (member === "mitsuhiko") {
+    const dur = 3.0 + (sl - 1) * 0.5;
+    dbMitsuhikoTimeLeft = Math.max(dbMitsuhikoTimeLeft, dur);
+    dbReceivers.mitsuhiko = true;
+    triggerSkillCutin(`💡 光彦！周囲消去 (${dur.toFixed(1)}s)`, 1.0);
+    flashColor = "#80ed99";
+    flashAlpha = 0.4;
+    spawnRingEffect(w / 2, h / 2, w * 0.8, "#80ed99");
+    spawnBurstParticles(w / 2, h / 2, 12, "#80ed99", "💡");
+  } else if (member === "conan") {
+    dbReceivers.conan = true;
+    triggerSkillCutin("⚽ コナン！中央消去！", 1.0);
+    flashColor = "#90e0ef";
+    flashAlpha = 0.45;
+    screenShakeTimer = 0.35;
+    spawnRingEffect(w / 2, h * 0.56, TSUM_RADIUS * (3.5 + sl * 0.5), "#90e0ef");
+    spawnBurstParticles(w / 2, h * 0.56, 14, "#90e0ef", "⚽");
+    const r = TSUM_RADIUS * (3.2 + sl * 0.45);
+    const targets = tsums.filter(
+      (t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.56) < r
+    );
+    removeBodies(targets, false);
+  } else if (member === "ayumi") {
+    const dur = 3.0 + (sl - 1) * 0.25;
+    dbAyumiTimeLeft = Math.max(dbAyumiTimeLeft, dur);
+    dbReceivers.ayumi = true;
+    triggerSkillCutin(`🎀 歩美！スキルUP (${dur.toFixed(2)}s)`, 1.0);
+    flashColor = "#ff758f";
+    flashAlpha = 0.4;
+    spawnRingEffect(w / 2, h / 2, w * 0.8, "#ff758f");
+    spawnBurstParticles(w / 2, h / 2, 12, "#ff758f", "🎀");
+  }
+}
+
+function triggerHaibaraFinish() {
+  const sl = getMyTsumSkillLevel();
+  const w = canvas.width;
+  const h = canvas.height;
+
+  isSkillAnimating = true;
+  triggerSkillCutin("🧪 灰原哀！全消去！！", 1.8);
+  flashColor = "#c77dff";
+  flashAlpha = 0.7;
+  screenShakeTimer = 0.55;
+  spawnRingEffect(w / 2, h / 2, w * 1.2, "#c77dff");
+  spawnBurstParticles(w / 2, h / 2, 22, "#c77dff", "🧪");
+
+  setTimeout(() => {
+    const allTargets = tsums.filter((t) => !t.tsumData.isBomb);
+    const cnt = allTargets.length;
+    const bonusCoins = Math.floor(cnt * (14 + sl * 4) * 2);
+    const bonusScore = Math.floor(cnt * (800 + sl * 250) * 2 * (isFever ? 3 : 1));
+    earnedCoins += bonusCoins;
+    score += bonusScore;
+
+    removeBodies(allTargets, false);
+    spawnTextEffect(w / 2, h * 0.4, "🧪 全消去！補正2倍！", "#e0aaff");
+    spawnTextEffect(w / 2, h * 0.47, `🪙 +${bonusCoins.toLocaleString()} / +${bonusScore.toLocaleString()}`, "#ffd166");
+
+    dbReceivers = { genta: false, mitsuhiko: false, conan: false, ayumi: false };
+    setTimeout(() => {
+      isSkillAnimating = false;
+      updateDetectiveHUD();
+      updateGameHUD();
+    }, 600);
+  }, 450);
+}
+
+const origTickDB = window.gameTick;
+if (typeof origTickDB === "function") {
+  window.gameTick = function () {
+    const res = origTickDB.apply(this, arguments);
+    if (!gameRunning || gamePaused || isSkillAnimating) return res;
+
+    if (dbGentaTimeLeft > 0) dbGentaTimeLeft = Math.max(0, dbGentaTimeLeft - 0.1);
+    if (dbMitsuhikoTimeLeft > 0) dbMitsuhikoTimeLeft = Math.max(0, dbMitsuhikoTimeLeft - 0.1);
+    if (dbAyumiTimeLeft > 0) dbAyumiTimeLeft = Math.max(0, dbAyumiTimeLeft - 0.1);
+
+    if (dbComboActive) {
+      dbComboTimeLeft = Math.max(0, dbComboTimeLeft - 0.1);
+      if (dbComboTimeLeft <= 0) {
+        dbComboActive = false;
+        const allReady = dbReceivers.genta && dbReceivers.mitsuhiko && dbReceivers.conan && dbReceivers.ayumi;
+        if (allReady) {
+          triggerHaibaraFinish();
+        } else {
+          dbReceivers = { genta: false, mitsuhiko: false, conan: false, ayumi: false };
+          spawnTextEffect(canvas.width / 2, canvas.height * 0.45, "コンボ終了…", "#ccc");
+        }
+      }
+      updateDetectiveHUD();
+    }
+    return res;
+  };
+}
+
+const origRemoveDB = window.removeBodies;
+if (typeof origRemoveDB === "function") {
+  window.removeBodies = function (bodiesToRemove, isChainBonus = false, flameBonusCount = 0) {
+    const myTsum = getCharById(saveData.myTsumId);
+    if (!myTsum || myTsum.id !== "detective_boys") {
+      return origRemoveDB.apply(this, arguments);
+    }
+
+    let extra = [];
+    if (dbMitsuhikoTimeLeft > 0 && isChainBonus) {
+      bodiesToRemove.forEach((b) => {
+        if (b.tsumData && b.tsumData.char && b.tsumData.char.id === "mitsuhiko") {
+          spawnRingEffect(b.position.x, b.position.y, TSUM_RADIUS * 2.5, "#80ed99");
+          tsums.forEach((t) => {
+            if (!t.tsumData.isBomb && Math.hypot(t.position.x - b.position.x, t.position.y - b.position.y) <= TSUM_RADIUS * 2.5) {
+              extra.push(t);
+            }
+          });
+        }
+      });
+    }
+
+    const finalList = extra.length > 0 ? Array.from(new Set([...bodiesToRemove, ...extra])) : bodiesToRemove;
+    const count = finalList.length;
+
+    const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
+    const chargeMult = dbAyumiTimeLeft > 0 ? 2.0 : 1.0;
+    const res = origRemoveDB.call(this, finalList, isChainBonus, flameBonusCount);
+    skillGauge = Math.min(req, skillGauge + Math.floor(count * 0.65 * chargeMult));
+    updateGameHUD();
+    return res;
+  };
+}
+
+const origRenderDB = window.render;
+if (typeof origRenderDB === "function") {
+  window.render = function () {
+    const res = origRenderDB.apply(this, arguments);
+    if (!gameRunning) return res;
+    if (dbGentaTimeLeft > 0 || dbMitsuhikoTimeLeft > 0) {
+      tsums.forEach((b) => {
+        const cid = b.tsumData && b.tsumData.char ? b.tsumData.char.id : null;
+        if (cid === "genta" && dbGentaTimeLeft > 0) {
+          ctx.save();
+          ctx.strokeStyle = "#ffb703";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(b.position.x, b.position.y, b.tsumData.radius * 1.25, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (cid === "mitsuhiko" && dbMitsuhikoTimeLeft > 0) {
+          ctx.save();
+          ctx.strokeStyle = "#80ed99";
+          ctx.lineWidth = 5;
+          ctx.shadowColor = "#80ed99";
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(b.position.x, b.position.y, b.tsumData.radius + 4, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+    }
+    return res;
+  };
+}
+
+const origHUDDB = window.updateGameHUD;
+if (typeof origHUDDB === "function") {
+  window.updateGameHUD = function () {
+    const res = origHUDDB.apply(this, arguments);
+    const myTsum = getCharById(saveData.myTsumId);
+    if (myTsum && myTsum.id === "detective_boys") {
+      const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
+      const pct = Math.min(100, (skillGauge / req) * 100);
+      const label = document.getElementById("skill-btn-label");
+      if (label) {
+        if (skillGauge >= req) {
+          label.textContent = dbComboActive ? "🎲 抽選する！" : "🕵️ コンボ開始！";
+        } else {
+          label.textContent = dbComboActive ? `抽選 ${Math.floor(pct)}%` : `SKILL ${Math.floor(pct)}%`;
+        }
+      }
+    }
+    return res;
+  };
+}
