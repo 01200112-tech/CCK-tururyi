@@ -4,7 +4,7 @@
 const TSUM_CHARACTERS = [
   {
     id: "chernabog",
-    name: "闇夜の魔神チェルナボーグ",
+    name: "闇夜の魔人チェルナボーグ",
     emoji: "😈",
     color: "#2b1055",
     borderColor: "#b5179e",
@@ -90,7 +90,7 @@ function loadSave() {
     coins: 10000,
     gems: 10,
     myTsumId: "chernabog",
-    owned: { chernabog: 1 } // 最初のマイツム：闇夜の魔神チェルナボーグ
+    owned: { chernabog: 1 } // 最初のマイツム：闇夜の魔人チェルナボーグ
   };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -498,8 +498,8 @@ function removeBodies(bodiesToRemove, isChainBonus = false, flameBonusCount = 0)
   const gainedScore = Math.floor(count * 120 * (1 + combo * 0.05) * feverMult * chainMult);
   score += gainedScore;
 
-  // 炎をチェルナボーグで巻き込むとコイン補正アップ
-  const coinBonus = flameBonusCount * 12;
+  // 炎をチェルナボーグで巻き込むとコイン補正+3段階相当のボーナス
+  const coinBonus = flameBonusCount * 15;
   earnedCoins += Math.floor(count * (count >= 7 ? 7 : 4)) + coinBonus;
 
   const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
@@ -542,13 +542,10 @@ function explodeBomb(bombBody) {
   removeBodies(targets, false);
 }
 
-// 炎を単体タップで消す（周囲を小消去）
-function explodeFlameTap(flameBody) {
-  const fx = flameBody.position.x;
-  const fy = flameBody.position.y;
-  spawnRingEffect(fx, fy, TSUM_RADIUS * 3.0, "#ff4d6d");
-  const targets = tsums.filter((t) => Math.hypot(t.position.x - fx, t.position.y - fy) <= TSUM_RADIUS * 2.5);
-  removeBodies(targets, false);
+// 炎を単体タップで消す（本家同様：その炎だけが消える）
+function popFlameTap(flameBody) {
+  spawnRingEffect(flameBody.position.x, flameBody.position.y, TSUM_RADIUS * 2.2, "#ff4d6d");
+  removeBodies([flameBody], false);
 }
 
 // チェルナボーグをつなげて離した時：周囲＆炎を巻き込んで大消去！
@@ -568,7 +565,7 @@ function executeChernabogChain(chainBodies) {
         targets.add(t);
         if (t.tsumData.isFlame) {
           flameCount++;
-          // 炎が爆発してさらに周囲を巻き込む！
+          // 炎を巻き込むと周囲を大消去！
           spawnRingEffect(t.position.x, t.position.y, TSUM_RADIUS * 4.2, "#ff006e");
           tsums.forEach((t2) => {
             if (t2.tsumData.isBomb) return;
@@ -599,7 +596,7 @@ function triggerSkill() {
     chernabogActive = true;
     chernabogMaxTime = 4.0 + (sl - 1) * 0.8; // SL1:4.0s -> SL6:8.0s
     chernabogTimeLeft = chernabogMaxTime;
-    triggerSkillCutin("闇夜の魔神！");
+    triggerSkillCutin("闇夜の魔人！");
     spawnRingEffect(w / 2, h / 2, w * 0.8, "#9d4edd");
 
     // 盤面のツムをチェルナボーグと悪霊の2種類だけに変化（悪霊多め）
@@ -683,7 +680,6 @@ function tryAddToChain(hit) {
 
   const last = chain[chain.length - 1];
   const dist = Math.hypot(hit.position.x - last.position.x, hit.position.y - last.position.y);
-  // 判定距離を広げて、隣や斜めが気持ちよくつながるように調整
   if (dist <= TSUM_RADIUS * 3.8) {
     chain.push(hit);
   }
@@ -701,7 +697,7 @@ function onPointerDown(e) {
     return;
   }
   if (hit.tsumData.isFlame) {
-    explodeFlameTap(hit);
+    popFlameTap(hit);
     return;
   }
 
@@ -714,7 +710,6 @@ function onPointerMove(e) {
   e.preventDefault();
   const pos = getPointerPos(e);
 
-  // 素早く指を動かしても取りこぼさないよう、前回位置と現在位置の間を補間して判定
   if (lastPointerPos) {
     const dx = pos.x - lastPointerPos.x;
     const dy = pos.y - lastPointerPos.y;
@@ -742,21 +737,14 @@ function onPointerUp() {
     const charId = first && first.tsumData && first.tsumData.char ? first.tsumData.char.id : null;
 
     if (charId === "spirit") {
-      // 悪霊（👻）を3個以上つなげて離すと「炎（🔥）」に変身！
-      const last = chain[chain.length - 1];
-      const fx = last.position.x;
-      const fy = last.position.y;
-
+      // 【本家仕様】悪霊（👻）を3個以上つなげて離すと、つなげた悪霊すべてがその場で「炎（🔥）」に変化！
       chain.forEach((b) => {
+        b.tsumData.isFlame = true;
+        b.tsumData.char = null;
         spawnRingEffect(b.position.x, b.position.y, TSUM_RADIUS * 1.9, "#ff7b00");
-        World.remove(world, b);
-        tsums = tsums.filter((t) => t !== b);
       });
-
-      const flameBody = spawnTsum("flame", fx, fy);
-      Body.setVelocity(flameBody, { x: 0, y: -3 });
-      spawnTextEffect(fx, fy - 18, "🔥炎に変身！", "#ffbe0b");
-      refillTsums();
+      const last = chain[chain.length - 1];
+      spawnTextEffect(last.position.x, last.position.y - 18, `🔥 ${chain.length}個が炎に変化！`, "#ffbe0b");
     } else if (charId === "chernabog" && chernabogActive) {
       // スキル中にチェルナボーグをつなげると周囲＆炎を巻き込んで大消去！
       executeChernabogChain(chain);
