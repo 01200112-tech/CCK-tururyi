@@ -57,6 +57,7 @@ const TSUM_CHARACTERS = [
   },
 
   // --- プレミアムBOX：当たりペアツム2体（各3% / 合計6%） ---
+  // ※ジャック＆サリーと競合しないよう isPair は付けず isCustomPair のみ付与
   {
     id: "pair_dice_strike",
     name: "ダイス＆ストライク",
@@ -65,7 +66,6 @@ const TSUM_CHARACTERS = [
     color: "#0f172a",
     borderColor: "#f59e0b",
     rarity: "PAIR",
-    isPair: true,
     isCustomPair: true,
     box: "premium",
     gachaWeight: 3,
@@ -83,7 +83,6 @@ const TSUM_CHARACTERS = [
     color: "#4c1d95",
     borderColor: "#facc15",
     rarity: "PAIR",
-    isPair: true,
     isCustomPair: true,
     box: "premium",
     gachaWeight: 3,
