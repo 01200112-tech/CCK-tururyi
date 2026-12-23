@@ -1,22 +1,30 @@
 // =========================================================
-// 月イベント（5ミッションクリアでスキルチケット獲得）
+// 月イベント（更新版：難易度UP ＆ スキルチケット最大3枚！）
 // =========================================================
-const MONTHLY_EVENT_KEY = "cck_tsum_event_v1";
+const MONTHLY_EVENT_KEY = "cck_tsum_event_v2";
+const OLD_MONTHLY_EVENT_KEY = "cck_tsum_event_v1";
 
 const MONTHLY_MISSIONS = [
-  { id: 1, title: "1プレイで 30コンボ しよう", type: "combo", target: 30, rewardText: "1,000 コイン", rewardCoins: 1000, rewardTicket: 0 },
-  { id: 2, title: "1プレイで コインを 500枚 稼ごう", type: "coins", target: 500, rewardText: "1,500 コイン", rewardCoins: 1500, rewardTicket: 0 },
-  { id: 3, title: "1プレイで 500,000点 出そう", type: "score", target: 500000, rewardText: "2,000 コイン", rewardCoins: 2000, rewardTicket: 0 },
-  { id: 4, title: "1プレイで フィーバーを 2回 発動しよう", type: "fever", target: 2, rewardText: "2,500 コイン", rewardCoins: 2500, rewardTicket: 0 },
-  { id: 5, title: "1プレイで スキルを 3回 使おう", type: "skill", target: 3, rewardText: "🎫 スキルチケット ×1", rewardCoins: 0, rewardTicket: 1 }
+  { id: 1, title: "1プレイで 45コンボ しよう", type: "combo", target: 45, rewardText: "2,000 コイン", rewardCoins: 2000, rewardTicket: 0 },
+  { id: 2, title: "1プレイで コインを 800枚 稼ごう", type: "coins", target: 800, rewardText: "3,000 コイン", rewardCoins: 3000, rewardTicket: 0 },
+  { id: 3, title: "1プレイで 1,000,000点 出そう", type: "score", target: 1000000, rewardText: "🎫 スキルチケット ×1", rewardCoins: 0, rewardTicket: 1 },
+  { id: 4, title: "1プレイで フィーバーを 3回 発動しよう", type: "fever", target: 3, rewardText: "🎫 スキルチケット ×1", rewardCoins: 0, rewardTicket: 1 },
+  { id: 5, title: "1プレイで スキルを 5回 使おう", type: "skill", target: 5, rewardText: "🎫 スキルチケット ×1", rewardCoins: 0, rewardTicket: 1 }
 ];
 
 function getEventSave() {
   const def = { clearedIds: [], tickets: 0 };
   try {
     const raw = localStorage.getItem(MONTHLY_EVENT_KEY);
-    if (!raw) return def;
-    return { ...def, ...JSON.parse(raw) };
+    if (raw) return { ...def, ...JSON.parse(raw) };
+
+    // 前イベントで所持していたチケット枚数を引き継ぐ
+    const oldRaw = localStorage.getItem(OLD_MONTHLY_EVENT_KEY);
+    if (oldRaw) {
+      const oldData = JSON.parse(oldRaw);
+      def.tickets = oldData.tickets || 0;
+    }
+    return def;
   } catch {
     return def;
   }
@@ -28,11 +36,9 @@ function persistEventSave() {
   localStorage.setItem(MONTHLY_EVENT_KEY, JSON.stringify(eventData));
 }
 
-// 1プレイ中の計測カウンター
 let evFeverCount = 0;
 let evSkillCount = 0;
 
-// 既存の関数に安全にフックをかける
 (function hookGameEvents() {
   const origStartGame = window.startGame;
   if (typeof origStartGame === "function") {
@@ -106,14 +112,11 @@ function checkMonthlyEventClear() {
     persistEventSave();
     setTimeout(() => {
       const msg = newlyCleared.map((m) => `✅ ${m.title}\n   報酬：${m.rewardText}`).join("\n\n");
-      alert(`🎉 月イベント クリア！\n\n${msg}`);
+      alert(`🎉 新月イベント クリア！\n\n${msg}`);
     }, 300);
   }
 }
 
-// =========================================================
-// UI：ホームの「イベント」ボタン & ポップアップ画面
-// =========================================================
 function ensureEventButton() {
   if (document.getElementById("btn-open-event")) return;
   const gachaBtn = document.getElementById("btn-open-gacha");
@@ -122,7 +125,7 @@ function ensureEventButton() {
   const btn = document.createElement("button");
   btn.id = "btn-open-event";
   btn.style.cssText =
-    "display:block;margin:10px auto 0;padding:10px 20px;border-radius:20px;font-weight:900;font-size:14px;cursor:pointer;border:2px solid #90e0ef;background:linear-gradient(135deg,#0077b6,#7209b7);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,0.3);";
+    "display:block;margin:10px auto 0;padding:10px 20px;border-radius:20px;font-weight:900;font-size:14px;cursor:pointer;border:2px solid #ffd166;background:linear-gradient(135deg,#9d4edd,#e63946);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,0.3);";
   btn.addEventListener("click", openEventModal);
   gachaBtn.parentNode.insertBefore(btn, gachaBtn.nextSibling);
   updateEventButtonText();
@@ -132,7 +135,7 @@ function updateEventButtonText() {
   const btn = document.getElementById("btn-open-event");
   if (!btn) return;
   const cleared = eventData.clearedIds.length;
-  btn.textContent = `📅 月イベント (${cleared}/5) / 🎫 ${eventData.tickets}`;
+  btn.textContent = `📅 新月イベント (${cleared}/5) / 🎫 ${eventData.tickets}`;
 }
 
 function openEventModal() {
@@ -148,7 +151,7 @@ function openEventModal() {
   const listHtml = MONTHLY_MISSIONS.map((m) => {
     const done = eventData.clearedIds.includes(m.id);
     return `
-      <div style="background:${done ? "#1b4332" : "#16213e"};border:2px solid ${done ? "#52b788" : "#90e0ef"};border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div style="background:${done ? "#1b4332" : "#16213e"};border:2px solid ${done ? "#52b788" : "#ffd166"};border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <div style="text-align:left;">
           <div style="font-size:13px;font-weight:900;color:#fff;">${done ? "✅" : "⬜"} ${m.id}. ${m.title}</div>
           <div style="font-size:11px;color:#ffd166;margin-top:2px;">報酬：${m.rewardText}</div>
@@ -160,8 +163,8 @@ function openEventModal() {
 
   modal.innerHTML = `
     <div style="background:#0f172a;border:3px solid #ffd166;border-radius:20px;padding:18px;width:100%;max-width:340px;max-height:85vh;overflow-y:auto;color:#fff;">
-      <div style="font-size:20px;font-weight:900;text-align:center;color:#ffd166;">📅 今月のイベント</div>
-      <div style="font-size:12px;text-align:center;color:#90e0ef;margin:4px 0 12px;">全5個クリアでスキルチケット獲得！<br>所持チケット：<b>🎫 ${eventData.tickets}枚</b></div>
+      <div style="font-size:20px;font-weight:900;text-align:center;color:#ffd166;">📅 今月のイベント(難易度UP)</div>
+      <div style="font-size:12px;text-align:center;color:#90e0ef;margin:4px 0 12px;">スキチケ最大 <b>3枚</b> ゲット！<br>所持チケット：<b>🎫 ${eventData.tickets}枚</b></div>
       ${listHtml}
       <button id="btn-close-event" style="width:100%;margin-top:10px;padding:10px;border-radius:16px;font-weight:900;font-size:15px;background:#e63946;color:#fff;border:2px solid #fff;cursor:pointer;">とじる</button>
     </div>
@@ -172,9 +175,6 @@ function openEventModal() {
   });
 }
 
-// =========================================================
-// マイツム選択画面に「🎫 スキルチケットを使う」ボタンを追加
-// =========================================================
 function ensureSkillTicketButton() {
   const selectScreen = document.getElementById("screen-select");
   if (!selectScreen) return;
@@ -216,7 +216,6 @@ function useSkillTicketOnMyTsum() {
   updateEventButtonText();
 }
 
-// 画面切り替え時にボタンを更新
 const origShowScreen = window.showScreen;
 if (typeof origShowScreen === "function") {
   window.showScreen = function (name) {
@@ -232,7 +231,6 @@ if (typeof origShowScreen === "function") {
   };
 }
 
-// 初回表示用
 setTimeout(() => {
   ensureEventButton();
   updateEventButtonText();
