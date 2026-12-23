@@ -1,8 +1,30 @@
 // =========================================================
 // 新ペアツム2体：『ダイス＆ストライク』 & 『？(クロノ＆エコー)』
+// ・プレミアムBOXのバナー表示を「全40体」に更新
 // ・2ボタン式スキルゲージ
 // ・イベントのスキルカウント(evSkillCount)にも自動連動！
 // =========================================================
+
+// プレミアムBOXのバナー表示を「全40体」に書き換える
+const origRenderGachaBannerPB = window.renderGachaBanner;
+if (typeof origRenderGachaBannerPB === "function") {
+  window.renderGachaBanner = function () {
+    const res = origRenderGachaBannerPB.apply(this, arguments);
+    if (typeof currentGachaBox !== "undefined" && currentGachaBox === "premium") {
+      const banner = document.getElementById("xmas-gacha-banner");
+      if (banner) {
+        banner.innerHTML = `
+          <div style="font-weight:900;font-size:15px;color:#ffd166;">🎁 プレミアムBOX（全40体）</div>
+          <div style="font-size:11px;margin-top:4px;line-height:1.4;">
+            当たりペア2体(各3% / 合計6%)：<b>🎲ダイス＆ストライク</b>・<b>❓シークレット</b><br>
+            常駐38体(合計94%)：既存19体 ＋ 新規19体
+          </div>
+        `;
+      }
+    }
+    return res;
+  };
+}
 
 let pairLeftGauge = 0;
 let pairRightGauge = 0;
@@ -77,7 +99,6 @@ function triggerCustomPairSkill(side) {
     if (typeof evSkillCount !== "undefined") evSkillCount++;
 
     if (isDice) {
-      // ダイス：1〜6の出目で消去形が変わる
       const roll = Math.floor(Math.random() * 6) + 1;
       pairLastDice = roll;
       if (roll <= 3) {
@@ -99,7 +120,6 @@ function triggerCustomPairSkill(side) {
         spawnRingEffect(w / 2, h / 2, w, "#fde047");
       }
     } else {
-      // シークレット（クロノ）：4秒間時間停止
       pairChronoTimeLeft = 4.0;
       triggerSkillCutin("⏳ クロノ！時間停止(4秒)", 1.0);
       flashColor = "#38bdf8";
@@ -112,7 +132,6 @@ function triggerCustomPairSkill(side) {
     if (typeof evSkillCount !== "undefined") evSkillCount++;
 
     if (isDice) {
-      // ストライク：出目の数だけ斜めに連続斬撃！
       const hits = Math.max(1, pairLastDice);
       triggerSkillCutin(`⚔️ ストライク ${hits}連撃！`, 1.0);
       flashColor = "#ef4444";
@@ -124,7 +143,6 @@ function triggerCustomPairSkill(side) {
       removeBodies(shuffled.slice(0, totalCut), false);
       spawnRingEffect(w / 2, h * 0.55, w * 0.85, "#ef4444");
     } else {
-      // シークレット（エコー）：直前消去を自動再発動
       const echoCnt = Math.max(10, pairLastRemovedCount);
       const boosted = pairChronoTimeLeft > 0;
       triggerSkillCutin(boosted ? "🔁 エコーMAX！時間停止連動！" : "🔁 エコー！直前消去を再現", 1.0);
