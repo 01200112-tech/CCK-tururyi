@@ -1,8 +1,7 @@
 // =========================================================
 // 新ペアツム2体：『ダイス＆ストライク』 & 『？(クロノ＆エコー)』
 // ・プレミアムBOXのバナー表示を「全40体」に更新
-// ・2ボタン式スキルゲージ
-// ・イベントのスキルカウント(evSkillCount)にも自動連動！
+// ・2ボタン式スキルゲージ（スキル中の消去で無限ループしないよう修正済）
 // =========================================================
 
 // プレミアムBOXのバナー表示を「全40体」に書き換える
@@ -31,6 +30,7 @@ let pairRightGauge = 0;
 let pairLastDice = 3;          // ダイスの出目（1〜6）
 let pairChronoTimeLeft = 0;    // クロノの時間停止残り秒数
 let pairLastRemovedCount = 0;  // エコー用の直前消去数
+let isPairSkillRemoving = false; // 無限ループ防止フラグ
 
 const PAIR_LEFT_REQ = 12;
 const PAIR_RIGHT_REQ = 14;
@@ -85,6 +85,15 @@ function updatePairHUD() {
   if (br) br.onclick = () => triggerCustomPairSkill("right");
 }
 
+function removeByPairSkill(targets) {
+  isPairSkillRemoving = true;
+  try {
+    removeBodies(targets, false);
+  } finally {
+    isPairSkillRemoving = false;
+  }
+}
+
 function triggerCustomPairSkill(side) {
   const myTsum = getCharById(saveData.myTsumId);
   if (!myTsum || !myTsum.isCustomPair || !gameRunning || (typeof isSkillAnimating !== "undefined" && isSkillAnimating)) return;
@@ -104,18 +113,18 @@ function triggerCustomPairSkill(side) {
       if (roll <= 3) {
         triggerSkillCutin(`🎲 出目 ${roll}！下部横消去`, 0.9);
         const targets = tsums.filter((t) => !t.tsumData.isBomb && t.position.y > h * 0.65);
-        removeBodies(targets, false);
+        removeByPairSkill(targets);
         spawnRingEffect(w / 2, h * 0.8, w * 0.7, "#f59e0b");
       } else if (roll <= 5) {
         triggerSkillCutin(`🎲 出目 ${roll}！中央広消去＋還元`, 0.9);
         const targets = tsums.filter((t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.55) < 130);
-        removeBodies(targets, false);
+        removeByPairSkill(targets);
         pairRightGauge = Math.min(PAIR_RIGHT_REQ, pairRightGauge + 4);
         spawnRingEffect(w / 2, h * 0.55, 140, "#fbbf24");
       } else {
         triggerSkillCutin(`🎲 大当たり 6！！全消去！`, 1.1);
         const targets = tsums.filter((t) => !t.tsumData.isBomb);
-        removeBodies(targets, false);
+        removeByPairSkill(targets);
         screenShakeTimer = 0.45;
         spawnRingEffect(w / 2, h / 2, w, "#fde047");
       }
@@ -140,16 +149,16 @@ function triggerCustomPairSkill(side) {
 
       const shuffled = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5);
       const totalCut = Math.min(shuffled.length, hits * 5);
-      removeBodies(shuffled.slice(0, totalCut), false);
+      removeByPairSkill(shuffled.slice(0, totalCut));
       spawnRingEffect(w / 2, h * 0.55, w * 0.85, "#ef4444");
     } else {
-      const echoCnt = Math.max(10, pairLastRemovedCount);
+      const baseCnt = Math.min(20, Math.max(10, pairLastRemovedCount));
       const boosted = pairChronoTimeLeft > 0;
       triggerSkillCutin(boosted ? "🔁 エコーMAX！時間停止連動！" : "🔁 エコー！直前消去を再現", 1.0);
       flashColor = "#a855f7";
       flashAlpha = 0.5;
       const shuffled = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5);
-      removeBodies(shuffled.slice(0, boosted ? echoCnt * 2 : echoCnt), false);
+      removeByPairSkill(shuffled.slice(0, boosted ? baseCnt * 2 : baseCnt));
       spawnRingEffect(w / 2, h / 2, w * 0.8, "#a855f7");
     }
   }
@@ -166,6 +175,7 @@ if (typeof origStartPB === "function") {
     pairLastDice = 3;
     pairChronoTimeLeft = 0;
     pairLastRemovedCount = 0;
+    isPairSkillRemoving = false;
     const res = origStartPB.apply(this, arguments);
     updatePairHUD();
     return res;
@@ -176,7 +186,7 @@ const origRemovePB = window.removeBodies;
 if (typeof origRemovePB === "function") {
   window.removeBodies = function (bodiesToRemove) {
     const cnt = bodiesToRemove ? bodiesToRemove.length : 0;
-    if (typeof getCharById === "function" && typeof saveData !== "undefined") {
+    if (!isPairSkillRemoving && typeof getCharById === "function" && typeof saveData !== "undefined") {
       const myTsum = getCharById(saveData.myTsumId);
       if (myTsum && myTsum.isCustomPair && cnt > 0) {
         pairLastRemovedCount = cnt;
