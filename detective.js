@@ -1,8 +1,9 @@
 // =========================================================
-// 新ツム：少年探偵団セット（完全版・コンボ時間ゲージ＆ボタン修正済み）
+// 新ツム：少年探偵団セット（仕様変更・演出＆時間停止・リセット対応）
 // ・1回目（コンボ開始）：SL.1=18個 / -1ずつ（SL.6=13個）
 // ・2回目以降（コンボ中の抽選）：SL.1=10個 / 1消去あたり1.3倍チャージ
-// ・コンボ時間中は画面下に本家セットツム風の減少ゲージを表示
+// ・ダブらずにレシーバーを獲得 → コンボ時間が最初から（MAX）にリセット！
+// ・各キャラ専用演出（約1秒・時間停止）＋新規レシーバー獲得演出（約1秒・時間停止）
 // ・4人全員のレシーバーが揃ってコンボ終了 → 灰原が登場して全消去＋補正2倍
 // =========================================================
 const CONAN_TSUM = { id: "conan", name: "コナン", emoji: "👓", color: "#1d3557", borderColor: "#e63946", rarity: "SET" };
@@ -147,10 +148,16 @@ window.triggerSkill = function () {
     dbComboMaxTime = 7.0 + (sl - 1) * 1.0;
     dbComboTimeLeft = dbComboMaxTime;
     dbReceivers = { genta: false, mitsuhiko: false, conan: false, ayumi: false };
-    triggerSkillCutin(`🕵️ コンボ時間スタート！(${dbComboTimeLeft.toFixed(0)}秒)`, 1.2);
+    isSkillAnimating = true;
+    triggerSkillCutin(`🕵️ コンボ時間スタート！(${dbComboTimeLeft.toFixed(0)}秒)`, 1.0);
     flashColor = "#ffd166";
     flashAlpha = 0.45;
     spawnRingEffect(canvas.width / 2, canvas.height / 2, canvas.width * 0.9, "#ffd166");
+    setTimeout(() => {
+      isSkillAnimating = false;
+      updateDetectiveHUD();
+      updateGameHUD();
+    }, 1000);
   } else {
     const members = ["genta", "mitsuhiko", "conan", "ayumi"];
     const picked = members[Math.floor(Math.random() * members.length)];
@@ -161,52 +168,98 @@ window.triggerSkill = function () {
   updateGameHUD();
 };
 
+// ★ 各キャラ演出（約1秒・時間停止）＋ 新規レシーバー獲得演出（約1秒・時間停止・時間リセット）
 function triggerDetectiveMember(member, sl) {
   const w = canvas.width;
   const h = canvas.height;
+  const isNewReceiver = !dbReceivers[member];
+
+  // 演出中は時間停止！
+  isSkillAnimating = true;
+
+  let labelName = "";
+  let color = "#ffd166";
+  let emoji = "📻";
 
   if (member === "genta") {
+    labelName = "元太";
+    color = "#ffb703";
+    emoji = "🍚";
     const dur = 3.0 + (sl - 1) * 0.5;
     dbGentaTimeLeft = Math.max(dbGentaTimeLeft, dur);
-    dbReceivers.genta = true;
-    triggerSkillCutin(`🍚 元太！巨大化 (${dur.toFixed(1)}s)`, 1.0);
-    flashColor = "#ffb703";
-    flashAlpha = 0.4;
-    screenShakeTimer = 0.25;
-    spawnRingEffect(w / 2, h / 2, w * 0.8, "#ffb703");
-    spawnBurstParticles(w / 2, h / 2, 12, "#ffb703", "🍚");
+    triggerSkillCutin(`🍚 元太！ドデカ化 (${dur.toFixed(1)}s)`, 1.0);
+    flashColor = color;
+    flashAlpha = 0.5;
+    screenShakeTimer = 0.35;
+    spawnRingEffect(w / 2, h / 2, w * 0.9, color);
+    spawnBurstParticles(w / 2, h / 2, 16, color, emoji);
   } else if (member === "mitsuhiko") {
+    labelName = "光彦";
+    color = "#80ed99";
+    emoji = "💡";
     const dur = 3.0 + (sl - 1) * 0.5;
     dbMitsuhikoTimeLeft = Math.max(dbMitsuhikoTimeLeft, dur);
-    dbReceivers.mitsuhiko = true;
-    triggerSkillCutin(`💡 光彦！周囲消去 (${dur.toFixed(1)}s)`, 1.0);
-    flashColor = "#80ed99";
-    flashAlpha = 0.4;
-    spawnRingEffect(w / 2, h / 2, w * 0.8, "#80ed99");
-    spawnBurstParticles(w / 2, h / 2, 12, "#80ed99", "💡");
+    triggerSkillCutin(`💡 光彦！発光＆周囲消去 (${dur.toFixed(1)}s)`, 1.0);
+    flashColor = color;
+    flashAlpha = 0.5;
+    spawnRingEffect(w / 2, h / 2, w * 0.9, color);
+    spawnBurstParticles(w / 2, h / 2, 16, color, emoji);
   } else if (member === "conan") {
-    dbReceivers.conan = true;
-    triggerSkillCutin("⚽ コナン！中央消去！", 1.0);
-    flashColor = "#90e0ef";
-    flashAlpha = 0.45;
-    screenShakeTimer = 0.35;
-    spawnRingEffect(w / 2, h * 0.56, TSUM_RADIUS * (3.5 + sl * 0.5), "#90e0ef");
-    spawnBurstParticles(w / 2, h * 0.56, 14, "#90e0ef", "⚽");
+    labelName = "コナン";
+    color = "#90e0ef";
+    emoji = "⚽";
+    triggerSkillCutin("⚽ コナン！サッカーボール消去！", 1.0);
+    flashColor = color;
+    flashAlpha = 0.55;
+    screenShakeTimer = 0.4;
+    spawnRingEffect(w / 2, h * 0.56, TSUM_RADIUS * (3.6 + sl * 0.5), color);
+    spawnBurstParticles(w / 2, h * 0.56, 18, color, emoji);
     const r = TSUM_RADIUS * (3.2 + sl * 0.45);
     const targets = tsums.filter(
       (t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.56) < r
     );
-    removeBodies(targets, false);
+    setTimeout(() => removeBodies(targets, false), 400);
   } else if (member === "ayumi") {
+    labelName = "歩美";
+    color = "#ff758f";
+    emoji = "🎀";
     const dur = 3.0 + (sl - 1) * 0.25;
     dbAyumiTimeLeft = Math.max(dbAyumiTimeLeft, dur);
-    dbReceivers.ayumi = true;
     triggerSkillCutin(`🎀 歩美！スキルUP (${dur.toFixed(2)}s)`, 1.0);
-    flashColor = "#ff758f";
-    flashAlpha = 0.4;
-    spawnRingEffect(w / 2, h / 2, w * 0.8, "#ff758f");
-    spawnBurstParticles(w / 2, h / 2, 12, "#ff758f", "🎀");
+    flashColor = color;
+    flashAlpha = 0.5;
+    spawnRingEffect(w / 2, h / 2, w * 0.9, color);
+    spawnBurstParticles(w / 2, h / 2, 16, color, emoji);
   }
+
+  // 1秒のキャラ演出終了後
+  setTimeout(() => {
+    if (isNewReceiver) {
+      // ★ ダブりなし！レシーバー獲得＆コンボ時間を最初から（MAX）にリセット！
+      dbReceivers[member] = true;
+      dbComboTimeLeft = dbComboMaxTime;
+      triggerSkillCutin(`📻 ${labelName}のレシーバー獲得！時間リセット！`, 1.0);
+      flashColor = "#ffd166";
+      flashAlpha = 0.45;
+      spawnRingEffect(w / 2, h * 0.78, w * 0.75, color);
+      spawnBurstParticles(w / 2, h * 0.78, 12, color, "📻");
+      spawnTextEffect(w / 2, h * 0.44, "🔄 コンボ時間 MAX！", "#ffd166");
+      updateDetectiveHUD();
+
+      // レシーバー獲得演出（約1秒・時間停止）
+      setTimeout(() => {
+        isSkillAnimating = false;
+        updateDetectiveHUD();
+        updateGameHUD();
+      }, 1000);
+    } else {
+      // ダブり：時間リセットなし
+      spawnTextEffect(w / 2, h * 0.44, `${labelName}（ダブり）`, "#ccc");
+      isSkillAnimating = false;
+      updateDetectiveHUD();
+      updateGameHUD();
+    }
+  }, 1000);
 }
 
 function triggerHaibaraFinish() {
@@ -361,7 +414,7 @@ if (typeof origHUDDB === "function") {
   };
 }
 
-// ★ スキルボタンのクリックを確実に detective.js 側で受け取る修正
+// スキルボタンのクリックを確実に detective.js 側で受け取る
 (function bindDetectiveSkillButton() {
   const skillBtn = document.getElementById("btn-skill");
   if (!skillBtn) return;
