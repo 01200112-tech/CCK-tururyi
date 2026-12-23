@@ -1,7 +1,8 @@
 // =========================================================
-// 新ツム：少年探偵団セット（超強化バランス版）
+// 新ツム：少年探偵団セット（完全版・コンボ時間ゲージ＆ボタン修正済み）
 // ・1回目（コンボ開始）：SL.1=18個 / -1ずつ（SL.6=13個）
-// ・2回目以降（コンボ中の抽選）：SL.1=10個 / 1消去あたり1.3倍チャージで連打可能！
+// ・2回目以降（コンボ中の抽選）：SL.1=10個 / 1消去あたり1.3倍チャージ
+// ・コンボ時間中は画面下に本家セットツム風の減少ゲージを表示
 // ・4人全員のレシーバーが揃ってコンボ終了 → 灰原が登場して全消去＋補正2倍
 // =========================================================
 const CONAN_TSUM = { id: "conan", name: "コナン", emoji: "👓", color: "#1d3557", borderColor: "#e63946", rarity: "SET" };
@@ -12,6 +13,7 @@ const HAIBARA_TSUM = { id: "haibara", name: "灰原", emoji: "🧪", color: "#72
 
 let dbComboActive = false;
 let dbComboTimeLeft = 0;
+let dbComboMaxTime = 7.0;
 let dbGentaTimeLeft = 0;
 let dbMitsuhikoTimeLeft = 0;
 let dbAyumiTimeLeft = 0;
@@ -35,7 +37,7 @@ if (typeof origRenderGachaBannerDB === "function") {
   };
 }
 
-// ★ 必要ツム数：コンボ開始(SL.1=18→SL.6=13) / コンボ中の抽選(SL.1=10→SL.6=7)
+// 必要ツム数：コンボ開始(SL.1=18→SL.6=13) / コンボ中の抽選(SL.1=10→SL.6=7)
 const origGetReqDB = window.getRequiredCharge;
 if (typeof origGetReqDB === "function") {
   window.getRequiredCharge = function (charData, sl) {
@@ -64,13 +66,14 @@ if (typeof origChoosePoolDB === "function") {
   };
 }
 
+// レシーバー＋コンボ時間ゲージHUD生成
 function ensureDetectiveHUD() {
   let el = document.getElementById("detective-receivers-hud");
   if (!el) {
     el = document.createElement("div");
     el.id = "detective-receivers-hud";
     el.style.cssText =
-      "display:none;position:absolute;bottom:78px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);border:2px solid #ffd166;border-radius:16px;padding:4px 10px;z-index:22;gap:6px;align-items:center;pointer-events:none;white-space:nowrap;";
+      "display:none;position:absolute;bottom:76px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.78);border:2px solid #ffd166;border-radius:14px;padding:5px 10px;z-index:22;flex-direction:column;gap:4px;align-items:center;pointer-events:none;white-space:nowrap;min-width:210px;";
     const gameScreen = document.getElementById("screen-game");
     if (gameScreen) gameScreen.appendChild(el);
   }
@@ -87,16 +90,27 @@ function updateDetectiveHUD() {
   el.style.display = "flex";
   const badge = (key, label, color) => {
     const on = dbReceivers[key];
-    return `<div style="padding:3px 7px;border-radius:10px;font-size:11px;font-weight:900;border:2px solid ${on ? color : "#555"};background:${on ? color : "#111"};color:${on ? "#000" : "#777"};box-shadow:${on ? "0 0 8px " + color : "none"};">📻${label}</div>`;
+    return `<div style="padding:2px 7px;border-radius:10px;font-size:11px;font-weight:900;border:2px solid ${on ? color : "#555"};background:${on ? color : "#111"};color:${on ? "#000" : "#777"};box-shadow:${on ? "0 0 8px " + color : "none"};">📻${label}</div>`;
   };
+
+  const pct = dbComboActive && dbComboMaxTime > 0 ? Math.max(0, Math.min(100, (dbComboTimeLeft / dbComboMaxTime) * 100)) : 0;
+  const barHtml = dbComboActive
+    ? `<div style="width:100%;height:8px;background:#222;border-radius:6px;overflow:hidden;border:1px solid #ffd166;">
+         <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#ff006e,#ffd166);transition:width 0.1s linear;"></div>
+       </div>`
+    : "";
+
   el.innerHTML =
-    badge("genta", "元", "#ffb703") +
-    badge("mitsuhiko", "光", "#80ed99") +
-    badge("conan", "コ", "#90e0ef") +
-    badge("ayumi", "歩", "#ff758f") +
-    (dbComboActive
-      ? `<span style="color:#ffd166;font-size:12px;font-weight:900;margin-left:4px;">${dbComboTimeLeft.toFixed(1)}s</span>`
-      : "");
+    `<div style="display:flex;gap:6px;align-items:center;">` +
+      badge("genta", "元", "#ffb703") +
+      badge("mitsuhiko", "光", "#80ed99") +
+      badge("conan", "コ", "#90e0ef") +
+      badge("ayumi", "歩", "#ff758f") +
+      (dbComboActive
+        ? `<span style="color:#ffd166;font-size:12px;font-weight:900;margin-left:4px;">${dbComboTimeLeft.toFixed(1)}s</span>`
+        : "") +
+    `</div>` +
+    barHtml;
 }
 
 const origStartDB = window.startGame;
@@ -104,6 +118,7 @@ if (typeof origStartDB === "function") {
   window.startGame = function () {
     dbComboActive = false;
     dbComboTimeLeft = 0;
+    dbComboMaxTime = 7.0;
     dbGentaTimeLeft = 0;
     dbMitsuhikoTimeLeft = 0;
     dbAyumiTimeLeft = 0;
@@ -116,36 +131,35 @@ if (typeof origStartDB === "function") {
 
 // スキル発動
 const origTriggerDB = window.triggerSkill;
-if (typeof origTriggerDB === "function") {
-  window.triggerSkill = function () {
-    const myTsum = getCharById(saveData.myTsumId);
-    if (!myTsum || myTsum.id !== "detective_boys") {
-      return origTriggerDB.apply(this, arguments);
-    }
+window.triggerSkill = function () {
+  const myTsum = getCharById(saveData.myTsumId);
+  if (!myTsum || myTsum.id !== "detective_boys") {
+    return typeof origTriggerDB === "function" ? origTriggerDB.apply(this, arguments) : undefined;
+  }
 
-    const sl = getMyTsumSkillLevel();
-    const req = getRequiredCharge(myTsum, sl);
-    if (skillGauge < req || !gameRunning || isSkillAnimating) return;
-    skillGauge = 0;
+  const sl = getMyTsumSkillLevel();
+  const req = getRequiredCharge(myTsum, sl);
+  if (skillGauge < req || !gameRunning || isSkillAnimating) return;
+  skillGauge = 0;
 
-    if (!dbComboActive) {
-      dbComboActive = true;
-      dbComboTimeLeft = 7.0 + (sl - 1) * 1.0;
-      dbReceivers = { genta: false, mitsuhiko: false, conan: false, ayumi: false };
-      triggerSkillCutin(`🕵️ コンボ時間スタート！(${dbComboTimeLeft.toFixed(0)}秒)`, 1.2);
-      flashColor = "#ffd166";
-      flashAlpha = 0.45;
-      spawnRingEffect(canvas.width / 2, canvas.height / 2, canvas.width * 0.9, "#ffd166");
-    } else {
-      const members = ["genta", "mitsuhiko", "conan", "ayumi"];
-      const picked = members[Math.floor(Math.random() * members.length)];
-      triggerDetectiveMember(picked, sl);
-    }
+  if (!dbComboActive) {
+    dbComboActive = true;
+    dbComboMaxTime = 7.0 + (sl - 1) * 1.0;
+    dbComboTimeLeft = dbComboMaxTime;
+    dbReceivers = { genta: false, mitsuhiko: false, conan: false, ayumi: false };
+    triggerSkillCutin(`🕵️ コンボ時間スタート！(${dbComboTimeLeft.toFixed(0)}秒)`, 1.2);
+    flashColor = "#ffd166";
+    flashAlpha = 0.45;
+    spawnRingEffect(canvas.width / 2, canvas.height / 2, canvas.width * 0.9, "#ffd166");
+  } else {
+    const members = ["genta", "mitsuhiko", "conan", "ayumi"];
+    const picked = members[Math.floor(Math.random() * members.length)];
+    triggerDetectiveMember(picked, sl);
+  }
 
-    updateDetectiveHUD();
-    updateGameHUD();
-  };
-}
+  updateDetectiveHUD();
+  updateGameHUD();
+};
 
 function triggerDetectiveMember(member, sl) {
   const w = canvas.width;
@@ -283,7 +297,6 @@ if (typeof origRemoveDB === "function") {
     const count = finalList.length;
 
     const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
-    // ★ ゲージ増加量：コンボ中は1.3倍！歩美効果中ならさらに2倍！
     const baseRate = dbComboActive ? 1.3 : 1.0;
     const ayumiMult = dbAyumiTimeLeft > 0 ? 2.0 : 1.0;
     const res = origRemoveDB.call(this, finalList, isChainBonus, flameBonusCount);
@@ -347,3 +360,21 @@ if (typeof origHUDDB === "function") {
     return res;
   };
 }
+
+// ★ スキルボタンのクリックを確実に detective.js 側で受け取る修正
+(function bindDetectiveSkillButton() {
+  const skillBtn = document.getElementById("btn-skill");
+  if (!skillBtn) return;
+  skillBtn.addEventListener(
+    "click",
+    (e) => {
+      const myTsum = getCharById(saveData.myTsumId);
+      if (myTsum && myTsum.id === "detective_boys") {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        window.triggerSkill();
+      }
+    },
+    true
+  );
+})();
