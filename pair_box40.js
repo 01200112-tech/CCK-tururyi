@@ -1,7 +1,10 @@
 // =========================================================
-// 新ペアツム2体：『ダイス＆ストライク』 & 『？(クロノ＆エコー)』
-// ・プレミアムBOXのバナー表示を「全40体」に更新
-// ・2ボタン式スキルゲージ（スキル中の消去で無限ループしないよう修正済）
+// 新ペアツム2体：
+// ・『ダイス＆ストライク』（pair_dice_strike）
+// ・『？？？ → エヴォル＆コア』（pair_secret_q / ID維持でSL.3引き継ぎ）
+// ・進化は運次第で失敗・リセット（ジュディ＆ニック風）
+// ・左下に丸ボタン2個並びのUIレイアウト
+// ・ペアツム専用の見た目を canvas に直接描画
 // =========================================================
 
 // プレミアムBOXのバナー表示を「全40体」に書き換える
@@ -27,21 +30,21 @@ if (typeof origRenderGachaBannerPB === "function") {
 
 let pairLeftGauge = 0;
 let pairRightGauge = 0;
-let pairLastDice = 3;          // ダイスの出目（1〜6）
-let pairChronoTimeLeft = 0;    // クロノの時間停止残り秒数
-let pairLastRemovedCount = 0;  // エコー用の直前消去数
+let pairLastDice = 3;            // ダイスの出目（1〜6）
+let pairEvolLv = 1;              // エヴォル＆コアの進化段階（1〜4）
 let isPairSkillRemoving = false; // 無限ループ防止フラグ
 
-const PAIR_LEFT_REQ = 12;
-const PAIR_RIGHT_REQ = 14;
+const PAIR_LEFT_REQ = 13;
+const PAIR_RIGHT_REQ = 15;
 
+// スキルボタンのすぐ左に丸いサブボタンを配置（イメージ図どおり）
 function ensurePairHUD() {
   let el = document.getElementById("pair-skill-hud");
   if (!el) {
     el = document.createElement("div");
     el.id = "pair-skill-hud";
     el.style.cssText =
-      "display:none;position:absolute;bottom:18px;left:50%;transform:translateX(-50%);gap:12px;z-index:30;align-items:center;";
+      "display:none;position:absolute;bottom:78px;left:12px;gap:8px;z-index:30;align-items:center;";
     const gameScreen = document.getElementById("screen-game");
     if (gameScreen) gameScreen.appendChild(el);
   }
@@ -60,9 +63,12 @@ function updatePairHUD() {
   el.style.display = "flex";
 
   const isDice = myTsum.id === "pair_dice_strike";
-  const lName = isDice ? `🎲 ダイス` : `⏳ クロノ`;
-  const rName = isDice ? `⚔️ ストライク(${pairLastDice})` : `🔁 エコー`;
-  const lColor = isDice ? "#f59e0b" : "#38bdf8";
+  const lLabel = isDice ? `🎲` : `🧬`;
+  const lSub = isDice ? `出目${pairLastDice}` : `Lv.${pairEvolLv}`;
+  const rLabel = isDice ? `⚔️` : `💥`;
+  const rSub = isDice ? `${pairLastDice}連` : `進化`;
+
+  const lColor = isDice ? "#f59e0b" : "#06b6d4";
   const rColor = isDice ? "#ef4444" : "#a855f7";
 
   const lPct = Math.min(100, Math.floor((pairLeftGauge / PAIR_LEFT_REQ) * 100));
@@ -71,11 +77,15 @@ function updatePairHUD() {
   const rReady = pairRightGauge >= PAIR_RIGHT_REQ;
 
   el.innerHTML = `
-    <button id="btn-pair-left" style="padding:10px 14px;border-radius:16px;border:3px solid ${lReady ? "#fff" : lColor};background:${lReady ? lColor : "#1e293b"};color:#fff;font-weight:900;font-size:12px;cursor:pointer;min-width:118px;box-shadow:${lReady ? "0 0 14px " + lColor : "none"};">
-      ${lName}<br>${lReady ? "発動！" : lPct + "%"}
+    <button id="btn-pair-left" style="width:58px;height:58px;border-radius:50%;border:3px solid ${lReady ? "#fff" : lColor};background:${lReady ? lColor : "#1e293b"};color:#fff;font-weight:900;font-size:10px;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:${lReady ? "0 0 14px " + lColor : "0 2px 6px rgba(0,0,0,0.4)"};">
+      <span style="font-size:18px;">${lLabel}</span>
+      <span>${lReady ? "発動" : lPct + "%"}</span>
+      <span style="font-size:9px;opacity:0.9;">${lSub}</span>
     </button>
-    <button id="btn-pair-right" style="padding:10px 14px;border-radius:16px;border:3px solid ${rReady ? "#fff" : rColor};background:${rReady ? rColor : "#1e293b"};color:#fff;font-weight:900;font-size:12px;cursor:pointer;min-width:118px;box-shadow:${rReady ? "0 0 14px " + rColor : "none"};">
-      ${rName}<br>${rReady ? "発動！" : rPct + "%"}
+    <button id="btn-pair-right" style="width:58px;height:58px;border-radius:50%;border:3px solid ${rReady ? "#fff" : rColor};background:${rReady ? rColor : "#1e293b"};color:#fff;font-weight:900;font-size:10px;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:${rReady ? "0 0 14px " + rColor : "0 2px 6px rgba(0,0,0,0.4)"};">
+      <span style="font-size:18px;">${rLabel}</span>
+      <span>${rReady ? "発動" : rPct + "%"}</span>
+      <span style="font-size:9px;opacity:0.9;">${rSub}</span>
     </button>
   `;
 
@@ -108,6 +118,7 @@ function triggerCustomPairSkill(side) {
     if (typeof evSkillCount !== "undefined") evSkillCount++;
 
     if (isDice) {
+      // ダイス：1〜6の出目で消去形が変わる
       const roll = Math.floor(Math.random() * 6) + 1;
       pairLastDice = roll;
       if (roll <= 3) {
@@ -129,11 +140,33 @@ function triggerCustomPairSkill(side) {
         spawnRingEffect(w / 2, h / 2, w, "#fde047");
       }
     } else {
-      pairChronoTimeLeft = 4.0;
-      triggerSkillCutin("⏳ クロノ！時間停止(4秒)", 1.0);
-      flashColor = "#38bdf8";
-      flashAlpha = 0.45;
-      spawnRingEffect(w / 2, h / 2, w * 0.9, "#38bdf8");
+      // コア：確率で進化！失敗するとジュディ＆ニック風にストップ（Lv.1にリセット）
+      const successRates = { 1: 0.85, 2: 0.70, 3: 0.55, 4: 0.50 };
+      const rate = successRates[pairEvolLv] || 0.5;
+      const ok = Math.random() < rate;
+
+      if (ok && pairEvolLv < 4) {
+        pairEvolLv++;
+        triggerSkillCutin(`🧬 進化成功！Lv.${pairEvolLv}！`, 0.9);
+        flashColor = "#06b6d4";
+        flashAlpha = 0.35;
+        const targets = tsums.filter((t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.55) < 85 + pairEvolLv * 18);
+        removeByPairSkill(targets);
+        spawnRingEffect(w / 2, h * 0.55, 90 + pairEvolLv * 20, "#06b6d4");
+      } else if (ok && pairEvolLv >= 4) {
+        triggerSkillCutin(`🧬 最終形態維持！中消去`, 0.9);
+        const shuffled = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5);
+        removeByPairSkill(shuffled.slice(0, 14));
+        spawnRingEffect(w / 2, h * 0.55, 140, "#38bdf8");
+      } else {
+        // 運が悪くて進化失敗・終了！
+        pairEvolLv = 1;
+        triggerSkillCutin(`💨 進化失敗…Lv.1にリセット`, 1.0);
+        flashColor = "#64748b";
+        flashAlpha = 0.3;
+        const shuffled = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5);
+        removeByPairSkill(shuffled.slice(0, 6));
+      }
     }
   } else {
     if (pairRightGauge < PAIR_RIGHT_REQ) return;
@@ -141,30 +174,112 @@ function triggerCustomPairSkill(side) {
     if (typeof evSkillCount !== "undefined") evSkillCount++;
 
     if (isDice) {
+      // ストライク：出目の数だけ連続斬撃
       const hits = Math.max(1, pairLastDice);
       triggerSkillCutin(`⚔️ ストライク ${hits}連撃！`, 1.0);
       flashColor = "#ef4444";
       flashAlpha = 0.45;
       screenShakeTimer = 0.35;
-
       const shuffled = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5);
-      const totalCut = Math.min(shuffled.length, hits * 5);
-      removeByPairSkill(shuffled.slice(0, totalCut));
+      removeByPairSkill(shuffled.slice(0, Math.min(shuffled.length, hits * 5)));
       spawnRingEffect(w / 2, h * 0.55, w * 0.85, "#ef4444");
     } else {
-      const baseCnt = Math.min(20, Math.max(10, pairLastRemovedCount));
-      const boosted = pairChronoTimeLeft > 0;
-      triggerSkillCutin(boosted ? "🔁 エコーMAX！時間停止連動！" : "🔁 エコー！直前消去を再現", 1.0);
-      flashColor = "#a855f7";
-      flashAlpha = 0.5;
-      const shuffled = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5);
-      removeByPairSkill(shuffled.slice(0, boosted ? baseCnt * 2 : baseCnt));
-      spawnRingEffect(w / 2, h / 2, w * 0.8, "#a855f7");
+      // エヴォル：今の進化Lvに応じた消去（Lv.4なら全消去＋少し還元）
+      if (pairEvolLv === 1) {
+        triggerSkillCutin(`💥 エヴォル Lv.1 小消去`, 0.9);
+        const targets = tsums.filter((t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.55) < 90);
+        removeByPairSkill(targets);
+      } else if (pairEvolLv === 2) {
+        triggerSkillCutin(`💥 エヴォル Lv.2 横2本消去`, 0.9);
+        const targets = tsums.filter((t) => !t.tsumData.isBomb && (Math.abs(t.position.y - h * 0.42) < 34 || Math.abs(t.position.y - h * 0.68) < 34));
+        removeByPairSkill(targets);
+      } else if (pairEvolLv === 3) {
+        triggerSkillCutin(`💥 エヴォル Lv.3 十字＋中央消去！`, 1.0);
+        const targets = tsums.filter((t) => !t.tsumData.isBomb && (Math.abs(t.position.x - w / 2) < 42 || Math.abs(t.position.y - h * 0.55) < 42 || Math.hypot(t.position.x - w / 2, t.position.y - h * 0.55) < 110));
+        removeByPairSkill(targets);
+      } else {
+        triggerSkillCutin(`🌟 最終形態エヴォル！全消去！`, 1.1);
+        flashColor = "#a855f7";
+        flashAlpha = 0.55;
+        screenShakeTimer = 0.45;
+        const targets = tsums.filter((t) => !t.tsumData.isBomb);
+        removeByPairSkill(targets);
+        pairLeftGauge = Math.min(PAIR_LEFT_REQ, pairLeftGauge + 5);
+        pairEvolLv = 1; // 全消去後は次の進化サイクルへ
+      }
+      spawnRingEffect(w / 2, h * 0.55, w * 0.8, "#a855f7");
     }
   }
 
   updatePairHUD();
   if (typeof updateGameHUD === "function") updateGameHUD();
+}
+
+// ペアツム専用の見た目を canvas 上に描画するフック
+const origDrawTsumPB = window.drawTsum;
+if (typeof origDrawTsumPB === "function") {
+  window.drawTsum = function (ctx, body) {
+    const td = body && body.tsumData;
+    if (td && (td.id === "pair_dice_strike" || td.id === "pair_secret_q")) {
+      const r = body.circleRadius || (typeof TSUM_RADIUS !== "undefined" ? TSUM_RADIUS : 22);
+      ctx.save();
+      ctx.translate(body.position.x, body.position.y);
+      ctx.rotate(body.angle || 0);
+
+      if (td.id === "pair_dice_strike") {
+        // ダイス＆ストライク：サイコロ風丸四角＋赤い剣ライン
+        ctx.fillStyle = "#1e293b";
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#fef3c7";
+        ctx.fillRect(-r * 0.48, -r * 0.48, r * 0.96, r * 0.96);
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        [[-0.26, -0.26], [0.26, 0.26], [-0.26, 0.26], [0.26, -0.26]].forEach(([dx, dy]) => {
+          ctx.beginPath();
+          ctx.arc(r * dx, r * dy, r * 0.1, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else {
+        // エヴォル＆コア（？？？）：発光コア＋外リング＋翼風マーク
+        const g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+        g.addColorStop(0, "#e0f2fe");
+        g.addColorStop(0.55, "#06b6d4");
+        g.addColorStop(1, "#581c87");
+        ctx.fillStyle = g;
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.58, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "#fef08a";
+        ctx.font = `bold ${Math.round(r * 0.95)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("✦", 0, 1);
+      }
+
+      ctx.restore();
+      return;
+    }
+    return origDrawTsumPB.apply(this, arguments);
+  };
 }
 
 const origStartPB = window.startGame;
@@ -173,8 +288,7 @@ if (typeof origStartPB === "function") {
     pairLeftGauge = 0;
     pairRightGauge = 0;
     pairLastDice = 3;
-    pairChronoTimeLeft = 0;
-    pairLastRemovedCount = 0;
+    pairEvolLv = 1;
     isPairSkillRemoving = false;
     const res = origStartPB.apply(this, arguments);
     updatePairHUD();
@@ -189,23 +303,11 @@ if (typeof origRemovePB === "function") {
     if (!isPairSkillRemoving && typeof getCharById === "function" && typeof saveData !== "undefined") {
       const myTsum = getCharById(saveData.myTsumId);
       if (myTsum && myTsum.isCustomPair && cnt > 0) {
-        pairLastRemovedCount = cnt;
         pairLeftGauge = Math.min(PAIR_LEFT_REQ, pairLeftGauge + cnt);
         pairRightGauge = Math.min(PAIR_RIGHT_REQ, pairRightGauge + cnt);
         updatePairHUD();
       }
     }
     return origRemovePB.apply(this, arguments);
-  };
-}
-
-const origTickPB = window.gameTick;
-if (typeof origTickPB === "function") {
-  window.gameTick = function () {
-    if (pairChronoTimeLeft > 0) {
-      pairChronoTimeLeft = Math.max(0, pairChronoTimeLeft - 0.1);
-      if (typeof timeLeft !== "undefined") timeLeft += 0.1;
-    }
-    return origTickPB.apply(this, arguments);
   };
 }
