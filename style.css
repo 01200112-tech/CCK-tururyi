@@ -167,70 +167,95 @@ button:active {
 .btn-small {
   background: rgba(255, 255, 255, 0.3);
   color: #fff;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  font-size: 16px;
+  font-size: 15px;
+  flex-shrink: 0;
 }
 
 /* ゲーム画面 */
 #screen-game {
+  position: relative;
   padding: 8px 10px 12px;
   justify-content: flex-start;
   gap: 6px;
 }
 
+/* 上部：時間 / スコア / コイン（横並びピル） */
 #game-hud {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 6px;
+  gap: 6px;
+  padding: 2px 2px;
 }
 
-.hud-left {
-  background: rgba(0, 0, 0, 0.35);
-  border-radius: 14px;
-  padding: 4px 12px;
+.hud-pill {
+  background: rgba(0, 0, 0, 0.42);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  padding: 4px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+}
+
+.hud-left,
+.hud-time-pill {
+  min-width: 62px;
+}
+
+.hud-center,
+.hud-score-pill {
+  flex: 1;
   text-align: center;
-  min-width: 68px;
+}
+
+.hud-coin-pill {
+  min-width: 78px;
 }
 
 .hud-label {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: bold;
   opacity: 0.85;
+  letter-spacing: 0.5px;
 }
 
 #hud-time {
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 900;
   line-height: 1.1;
 }
 
-.hud-center {
-  text-align: center;
-  flex: 1;
-}
-
 #hud-score {
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 900;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
+#hud-game-coins-val {
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffd166;
+}
+
 #hud-combo {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 900;
   color: #fff3b0;
-  height: 16px;
+  height: 14px;
 }
 
 /* フィーバーバー */
 #fever-bar-wrap {
   position: relative;
   width: 100%;
-  height: 20px;
+  height: 18px;
   background: rgba(0, 0, 0, 0.35);
   border-radius: 999px;
   overflow: hidden;
@@ -250,7 +275,7 @@ button:active {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 900;
   letter-spacing: 2px;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
@@ -284,27 +309,34 @@ body.fever #app {
   pointer-events: none;
 }
 
-/* 下部スキルバー */
+/* 下部コントロール（左下：スキル丸ボタン ／ 中央〜右：セット残り時間 ／ 右端：シャッフル） */
 #game-controls {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 4px 6px 0;
+  gap: 10px;
+  padding: 4px 4px 0;
 }
 
+/* 1体 or セットツム用：丸1個のスキルボタン */
 .skill-btn {
   position: relative;
-  flex: 1;
-  height: 54px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.4);
-  border: 3px solid rgba(255, 255, 255, 0.7);
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  border: 3px solid rgba(255, 255, 255, 0.75);
   overflow: hidden;
   color: #fff;
-  font-size: 18px;
-  letter-spacing: 1px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
+  padding: 4px;
 }
 
 .skill-gauge-bg {
@@ -313,16 +345,19 @@ body.fever #app {
 }
 
 #skill-gauge-fill {
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, #ffd166, #ef476f);
-  transition: width 0.2s ease;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  background: linear-gradient(0deg, #ef476f, #ffd166);
+  transition: height 0.2s ease;
 }
 
 #skill-btn-label {
   position: relative;
   z-index: 2;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
 .skill-btn:not(:disabled) {
@@ -331,17 +366,97 @@ body.fever #app {
   animation: pulse 0.9s infinite alternate;
 }
 
+/* ペアツム用：丸を斜め線で2分割したスキルボタン */
+.pair-skill-circle {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  overflow: hidden;
+  background: #0f172a;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.pair-skill-half {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-weight: 900;
+  font-size: 9px;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.pair-skill-half.top-left {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 12px 0 0 10px;
+}
+
+.pair-skill-half.bottom-right {
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 10px 12px 0;
+}
+
+/* 斜めの仕切り線 */
+.pair-skill-divider {
+  position: absolute;
+  top: 50%;
+  left: -10%;
+  width: 120%;
+  height: 3px;
+  background: #fff;
+  transform: rotate(-45deg);
+  transform-origin: center;
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
+}
+
+/* セットツム専用：下部中央〜右の効果残り時間エリア */
+#set-effect-timer {
+  flex: 1;
+  min-height: 36px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid #ffd166;
+  border-radius: 16px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #ffd166;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+#set-effect-timer.active {
+  display: flex;
+}
+
 @keyframes pulse {
   from { transform: scale(1); }
-  to { transform: scale(1.03); }
+  to { transform: scale(1.05); }
 }
 
 .circle-btn {
-  width: 54px;
-  height: 54px;
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.9);
-  font-size: 24px;
+  font-size: 22px;
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
 }
 
