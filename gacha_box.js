@@ -6,16 +6,17 @@
 const GACHA_BOXES = {
   premium: {
     id: "premium",
-    title: "🎁 プレミアムBOX（全20体）",
+    title: "🎁 プレミアムBOX（全21体）",
     cost: 3000,
     bannerHtml: `
-      <div style="font-weight:900;font-size:15px;color:#ffd166;">🎁 プレミアムBOX（全20体）</div>
+      <div style="font-weight:900;font-size:15px;color:#ffd166;">🎁 プレミアムBOX（全21体）</div>
       <div style="font-size:11px;margin-top:4px;line-height:1.4;">
-        当たり枠(5%)：<b>⏳オリーハン＆⚔️ブレード・ゼロ</b><br>
-        常駐19体(合計95%)：各5% ／ ※スキルMAXは自動除外
+        新ツム：<b>🧑‍🔧アイアンマン(変身)</b>(5%) / <b>⏳オリーハン＆⚔️ブレード・ゼロ</b>(5%)<br>
+        常駐19体 ／ ※スキルMAXは自動除外
       </div>
     `,
     items: [
+      { id: "ironman_transform", weight: 5 },
       { id: "pair_orihan_blade", weight: 5 },
       { id: "stitch", weight: 5 },
       { id: "mike", weight: 5 },
@@ -41,21 +42,26 @@ const GACHA_BOXES = {
 
   xmas: {
     id: "xmas",
-    title: "🎄 クリスマスセレボ",
+    title: "🎄 12月末 セレクトBOX（全10種）",
     cost: 3000,
     bannerHtml: `
-      <div style="font-weight:900;font-size:15px;color:#ffd166;">🎄 クリスマスセレボ</div>
+      <div style="font-weight:900;font-size:15px;color:#ffd166;">🎄 12月末 セレクトBOX（全10種）</div>
       <div style="font-size:11px;margin-top:4px;line-height:1.4;">
-        ガストン・ナミネ・キャベツミッキーほか ／ ※スキルMAXは自動除外
+        ★目玉：<b>アンデスタンミク</b><br>
+        マレウス / チェルナボーグ / 邪悪な妖精マレ ほか ／ ※スキルMAX自動除外
       </div>
     `,
     items: [
-      { id: "gaston", weight: 6 },
-      { id: "namine", weight: 6 },
-      { id: "cabbage_mickey", weight: 6 },
-      { id: "jaku_maleficent", weight: 6 },
-      { id: "santa_jack", weight: 8 },
-      { id: "surprise_elsa", weight: 8 }
+      { id: "understand_miku", weight: 5 },
+      { id: "malleus_draconia", weight: 10 },
+      { id: "chernabog", weight: 10 },
+      { id: "jaku_maleficent", weight: 10 },
+      { id: "beast", weight: 10 },
+      { id: "elsa", weight: 10 },
+      { id: "simba", weight: 10 },
+      { id: "jasmine", weight: 10 },
+      { id: "rapunzel", weight: 10 },
+      { id: "sulley", weight: 10 }
     ]
   }
 };
@@ -65,8 +71,8 @@ function getAvailableBoxItems(boxId) {
   const box = GACHA_BOXES[boxId] || GACHA_BOXES.premium;
   if (!box) return [];
   return box.items.filter((entry) => {
-    const owned = (typeof saveData !== "undefined" && saveData.owned) ? (saveData.owned[entry.id] || 0) : 0;
-    const info = typeof calcSkillInfo === "function" ? calcSkillInfo(owned) : { lv: 0 };
+    const copies = (typeof saveData !== "undefined" && saveData.copies) ? (saveData.copies[entry.id] || 0) : 0;
+    const info = typeof calcSkillInfo === "function" ? calcSkillInfo(copies) : { lv: 0 };
     return info.lv < 6; // Lv6（スキルMAX）はBOXから除外！
   });
 }
