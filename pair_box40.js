@@ -2,11 +2,9 @@
 // 新ペアツム2体：
 // ・『ダイス＆ストライク』（pair_dice_strike）
 // ・『？？？ → エヴォル＆コア』（pair_secret_q / ID維持でSL.3引き継ぎ）
-// ・修正1：2ボタンHUDが確実に表示されるよう position:fixed & z-index:9999 で配置
-// ・修正2：マイツムを消した分だけゲージが貯まるように修正
-// ・修正3：左「🧬進化」・右「💥消去」のボタン表示を統一
-// ・修正4：進化成功率をUP＆失敗時は1段階ダウンのみに変更
-// ・修正5：ペアツム専用の見た目を canvas に直接描画するフックを復活
+// ・修正1：元の下部の横長スキルゲージを完全に非表示にする
+// ・修正2：左下に丸ボタン2つだけを表示（画面内に収める）
+// ・修正3：マイツムを消した分だけゲージが貯まるように修正
 // =========================================================
 
 // プレミアムBOXのバナー表示を「全40体」に書き換える
@@ -32,24 +30,12 @@ if (typeof origRenderGachaBannerPB === "function") {
 
 let pairLeftGauge = 0;
 let pairRightGauge = 0;
-let pairLastDice = 3;            // ダイスの出目（1〜6）
-let pairEvolLv = 1;              // エヴォル＆コアの進化段階（1〜4）
-let isPairSkillRemoving = false; // 無限ループ防止フラグ
+let pairLastDice = 3;
+let pairEvolLv = 1;
+let isPairSkillRemoving = false;
 
-const PAIR_LEFT_REQ = 12;        // マイツム消去数ベース
+const PAIR_LEFT_REQ = 12;
 const PAIR_RIGHT_REQ = 14;
-
-function ensurePairHUD() {
-  let el = document.getElementById("pair-skill-hud");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "pair-skill-hud";
-    el.style.cssText =
-      "display:none;position:fixed;bottom:86px;left:16px;gap:10px;z-index:9999;align-items:center;pointer-events:auto;";
-    document.body.appendChild(el);
-  }
-  return el;
-}
 
 function isCustomPairSelected() {
   if (typeof getCharById !== "function" || typeof saveData === "undefined") return false;
@@ -65,9 +51,79 @@ function isGameScreenActive() {
   return false;
 }
 
+// 元の下部にある横長のスキルゲージ・ボタンを強制的に隠す
+function hideDefaultSkillBar(hide) {
+  const selectors = [
+    "#skill-btn",
+    "#btn-skill",
+    ".skill-btn",
+    ".skill-bar",
+    "#skill-gauge",
+    "#skill-container",
+    ".skill-container",
+    "#game-skill-btn"
+  ];
+  selectors.forEach((sel) => {
+    document.querySelectorAll(sel).forEach((el) => {
+      if (hide) {
+        if (!el.dataset.origDisplay) el.dataset.origDisplay = el.style.display || "";
+        el.style.display = "none";
+        el.style.visibility = "hidden";
+      } else {
+        if (el.dataset.origDisplay !== undefined) {
+          el.style.display = el.dataset.origDisplay;
+          el.style.visibility = "";
+        }
+      }
+    });
+  });
+
+  // idやclassが違っても「SKILL」という文字を含む下部バーのボタンを隠す
+  const gs = document.getElementById("screen-game");
+  if (gs) {
+    gs.querySelectorAll("button, div").forEach((el) => {
+      if (el.id === "pair-skill-hud" || el.closest("#pair-skill-hud")) return;
+      const txt = (el.textContent || "").trim();
+      if (
+        (txt.startsWith("SKILL ") || txt === "SKILL READY!") &&
+        el.children.length <= 2
+      ) {
+        if (hide) {
+          el.style.display = "none";
+          el.style.visibility = "hidden";
+        } else {
+          el.style.display = "";
+          el.style.visibility = "";
+        }
+      }
+    });
+  }
+}
+
+// ゲーム画面（#screen-game）の左下に丸ボタン2つを配置
+function ensurePairHUD() {
+  let el = document.getElementById("pair-skill-hud");
+  const gameScreen = document.getElementById("screen-game") || document.body;
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "pair-skill-hud";
+    el.style.cssText =
+      "display:none;position:absolute;bottom:20px;left:14px;gap:8px;z-index:9999;align-items:center;pointer-events:auto;";
+    gameScreen.appendChild(el);
+  } else if (el.parentNode !== gameScreen) {
+    gameScreen.appendChild(el);
+  }
+  return el;
+}
+
 function updatePairHUD() {
   const el = ensurePairHUD();
-  if (!isCustomPairSelected() || !isGameScreenActive()) {
+  const active = isCustomPairSelected() && isGameScreenActive();
+
+  // ペアツム使用中は元の下のスキルゲージを隠す
+  hideDefaultSkillBar(active);
+
+  if (!active) {
     el.style.display = "none";
     return;
   }
@@ -223,71 +279,6 @@ function triggerCustomPairSkill(side) {
   if (typeof updateGameHUD === "function") updateGameHUD();
 }
 
-// ペアツム専用の見た目を canvas 上に描画するフック
-const origDrawTsumPB = window.drawTsum;
-if (typeof origDrawTsumPB === "function") {
-  window.drawTsum = function (ctx, body) {
-    const td = body && body.tsumData;
-    if (td && (td.id === "pair_dice_strike" || td.id === "pair_secret_q")) {
-      const r = body.circleRadius || (typeof TSUM_RADIUS !== "undefined" ? TSUM_RADIUS : 22);
-      ctx.save();
-      ctx.translate(body.position.x, body.position.y);
-      ctx.rotate(body.angle || 0);
-
-      if (td.id === "pair_dice_strike") {
-        ctx.fillStyle = "#1e293b";
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "#fef3c7";
-        ctx.fillRect(-r * 0.48, -r * 0.48, r * 0.96, r * 0.96);
-        ctx.fillStyle = "#ef4444";
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.16, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#0f172a";
-        [[-0.26, -0.26], [0.26, 0.26], [-0.26, 0.26], [0.26, -0.26]].forEach(([dx, dy]) => {
-          ctx.beginPath();
-          ctx.arc(r * dx, r * dy, r * 0.1, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      } else {
-        const g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
-        g.addColorStop(0, "#e0f2fe");
-        g.addColorStop(0.55, "#06b6d4");
-        g.addColorStop(1, "#581c87");
-        ctx.fillStyle = g;
-        ctx.strokeStyle = "#facc15";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.strokeStyle = "rgba(255,255,255,0.85)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.58, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = "#fef08a";
-        ctx.font = `bold ${Math.round(r * 0.95)}px sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("✦", 0, 1);
-      }
-
-      ctx.restore();
-      return;
-    }
-    return origDrawTsumPB.apply(this, arguments);
-  };
-}
-
 const origStartPB = window.startGame;
 if (typeof origStartPB === "function") {
   window.startGame = function () {
@@ -320,5 +311,4 @@ if (typeof origRemovePB === "function") {
   };
 }
 
-// 念のため、画面切り替え時やプレイ中に2ボタンが消えないよう定期チェック
-setInterval(updatePairHUD, 300);
+setInterval(updatePairHUD, 250);
