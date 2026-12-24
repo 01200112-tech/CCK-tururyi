@@ -1,5 +1,5 @@
 // =========================================================
-// 新ツム：少年探偵団セット（仕様変更・演出＆時間停止・リセット対応）
+// セットツム：少年探偵団セット（新UI #set-effect-timer 対応版）
 // ・1回目（コンボ開始）：SL.1=18個 / -1ずつ（SL.6=13個）
 // ・2回目以降（コンボ中の抽選）：SL.1=10個 / 1消去あたり1.3倍チャージ
 // ・ダブらずにレシーバーを獲得 → コンボ時間が最初から（MAX）にリセット！
@@ -19,24 +19,6 @@ let dbGentaTimeLeft = 0;
 let dbMitsuhikoTimeLeft = 0;
 let dbAyumiTimeLeft = 0;
 let dbReceivers = { genta: false, mitsuhiko: false, conan: false, ayumi: false };
-
-// プレミアムBOXのバナーを最新仕様に自動更新
-const origRenderGachaBannerDB = window.renderGachaBanner;
-if (typeof origRenderGachaBannerDB === "function") {
-  window.renderGachaBanner = function () {
-    const res = origRenderGachaBannerDB.apply(this, arguments);
-    if (typeof currentGachaBox !== "undefined" && currentGachaBox === "premium") {
-      const banner = document.getElementById("xmas-gacha-banner");
-      if (banner) {
-        banner.innerHTML = `
-          <div style="font-weight:900;font-size:15px;color:#ffd166;">🎁 プレミアムBOX（全20体）</div>
-          <div style="font-size:11px;margin-top:4px;line-height:1.4;">当たり枠(5%)：<b>少年探偵団セット</b><br>常駐19体(合計95%)：縦・横・中央・ランダム消去 ほか</div>
-        `;
-      }
-    }
-    return res;
-  };
-}
 
 // 必要ツム数：コンボ開始(SL.1=18→SL.6=13) / コンボ中の抽選(SL.1=10→SL.6=7)
 const origGetReqDB = window.getRequiredCharge;
@@ -67,51 +49,46 @@ if (typeof origChoosePoolDB === "function") {
   };
 }
 
-// レシーバー＋コンボ時間ゲージHUD生成
-function ensureDetectiveHUD() {
-  let el = document.getElementById("detective-receivers-hud");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "detective-receivers-hud";
-    el.style.cssText =
-      "display:none;position:absolute;bottom:76px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.78);border:2px solid #ffd166;border-radius:14px;padding:5px 10px;z-index:22;flex-direction:column;gap:4px;align-items:center;pointer-events:none;white-space:nowrap;min-width:210px;";
-    const gameScreen = document.getElementById("screen-game");
-    if (gameScreen) gameScreen.appendChild(el);
-  }
-  return el;
-}
-
+// 新UIの #set-effect-timer（下部中央〜右）にレシーバー＋残り時間を表示
 function updateDetectiveHUD() {
-  const el = ensureDetectiveHUD();
+  const el = document.getElementById("set-effect-timer");
+  if (!el) return;
   const myTsum = getCharById(saveData.myTsumId);
   if (!myTsum || myTsum.id !== "detective_boys" || !gameRunning) {
-    el.style.display = "none";
+    el.classList.remove("active");
+    el.innerHTML = "";
     return;
   }
-  el.style.display = "flex";
+
+  el.classList.add("active");
   const badge = (key, label, color) => {
     const on = dbReceivers[key];
-    return `<div style="padding:2px 7px;border-radius:10px;font-size:11px;font-weight:900;border:2px solid ${on ? color : "#555"};background:${on ? color : "#111"};color:${on ? "#000" : "#777"};box-shadow:${on ? "0 0 8px " + color : "none"};">📻${label}</div>`;
+    return `<span style="padding:1px 5px;border-radius:8px;font-size:10px;font-weight:900;border:1.5px solid ${on ? color : "#555"};background:${on ? color : "#111"};color:${on ? "#000" : "#777"};">${label}</span>`;
   };
 
-  const pct = dbComboActive && dbComboMaxTime > 0 ? Math.max(0, Math.min(100, (dbComboTimeLeft / dbComboMaxTime) * 100)) : 0;
+  const pct = dbComboActive && dbComboMaxTime > 0
+    ? Math.max(0, Math.min(100, (dbComboTimeLeft / dbComboMaxTime) * 100))
+    : 0;
+
   const barHtml = dbComboActive
-    ? `<div style="width:100%;height:8px;background:#222;border-radius:6px;overflow:hidden;border:1px solid #ffd166;">
+    ? `<div style="width:100%;height:6px;background:#222;border-radius:4px;overflow:hidden;border:1px solid #ffd166;margin-top:2px;">
          <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#ff006e,#ffd166);transition:width 0.1s linear;"></div>
        </div>`
     : "";
 
   el.innerHTML =
-    `<div style="display:flex;gap:6px;align-items:center;">` +
-      badge("genta", "元", "#ffb703") +
-      badge("mitsuhiko", "光", "#80ed99") +
-      badge("conan", "コ", "#90e0ef") +
-      badge("ayumi", "歩", "#ff758f") +
-      (dbComboActive
-        ? `<span style="color:#ffd166;font-size:12px;font-weight:900;margin-left:4px;">${dbComboTimeLeft.toFixed(1)}s</span>`
-        : "") +
-    `</div>` +
-    barHtml;
+    `<div style="width:100%;display:flex;flex-direction:column;align-items:center;">
+       <div style="display:flex;gap:4px;align-items:center;justify-content:center;">
+         ${badge("genta", "元", "#ffb703")}
+         ${badge("mitsuhiko", "光", "#80ed99")}
+         ${badge("conan", "コ", "#90e0ef")}
+         ${badge("ayumi", "歩", "#ff758f")}
+         ${dbComboActive
+           ? `<span style="color:#ffd166;font-size:11px;font-weight:900;margin-left:3px;">${dbComboTimeLeft.toFixed(1)}s</span>`
+           : ""}
+       </div>
+       ${barHtml}
+     </div>`;
 }
 
 const origStartDB = window.startGame;
@@ -168,13 +145,12 @@ window.triggerSkill = function () {
   updateGameHUD();
 };
 
-// ★ 各キャラ演出（約1秒・時間停止）＋ 新規レシーバー獲得演出（約1秒・時間停止・時間リセット）
+// 各キャラ演出（約1秒・時間停止）＋ 新規レシーバー獲得演出（約1秒・時間停止・時間リセット）
 function triggerDetectiveMember(member, sl) {
   const w = canvas.width;
   const h = canvas.height;
   const isNewReceiver = !dbReceivers[member];
 
-  // 演出中は時間停止！
   isSkillAnimating = true;
 
   let labelName = "";
@@ -232,10 +208,8 @@ function triggerDetectiveMember(member, sl) {
     spawnBurstParticles(w / 2, h / 2, 16, color, emoji);
   }
 
-  // 1秒のキャラ演出終了後
   setTimeout(() => {
     if (isNewReceiver) {
-      // ★ ダブりなし！レシーバー獲得＆コンボ時間を最初から（MAX）にリセット！
       dbReceivers[member] = true;
       dbComboTimeLeft = dbComboMaxTime;
       triggerSkillCutin(`📻 ${labelName}のレシーバー獲得！時間リセット！`, 1.0);
@@ -246,14 +220,12 @@ function triggerDetectiveMember(member, sl) {
       spawnTextEffect(w / 2, h * 0.44, "🔄 コンボ時間 MAX！", "#ffd166");
       updateDetectiveHUD();
 
-      // レシーバー獲得演出（約1秒・時間停止）
       setTimeout(() => {
         isSkillAnimating = false;
         updateDetectiveHUD();
         updateGameHUD();
       }, 1000);
     } else {
-      // ダブり：時間リセットなし
       spawnTextEffect(w / 2, h * 0.44, `${labelName}（ダブり）`, "#ccc");
       isSkillAnimating = false;
       updateDetectiveHUD();
@@ -404,7 +376,7 @@ if (typeof origHUDDB === "function") {
       const label = document.getElementById("skill-btn-label");
       if (label) {
         if (skillGauge >= req) {
-          label.textContent = dbComboActive ? "🎲 抽選する！" : "🕵️ コンボ開始！";
+          label.textContent = dbComboActive ? "🎲 抽選!" : "🕵️ 開始!";
         } else {
           label.textContent = dbComboActive ? `抽選 ${Math.floor(pct)}%` : `SKILL ${Math.floor(pct)}%`;
         }
