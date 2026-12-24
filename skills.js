@@ -2,7 +2,7 @@
 // 特殊スキル保管庫（skills.js）
 // ・オリーハン＆ブレード・ゼロ
 // ・少年探偵団セット
-// ・アイアンマン(変身)（3段階装着→永続変身→変身後：タップ4回×約20消去＋最終特大で全消去）
+// ・アイアンマン(変身)（変身前は必要数-3で軽量化 → 変身後は円形消去×4＋最終全消去）
 // =========================================================
 
 // --- 共通ヘルパー ---
@@ -174,9 +174,9 @@ function triggerHaibaraFinish() {
 
 // =========================================================
 // 3. アイアンマン（変身）
-// ・1〜2回目：パーツ装着（中範囲消去）
+// ・1〜2回目：パーツ装着（中範囲消去／変身前は必要ツム数 -3 軽量化！）
 // ・3回目：永続フルアーマー完成（🤖姿のままプレイ終了まで継続）
-// ・変身後のスキル：タップ4回（各約20消去）＋最後の1回（特大タップで全消去！）
+// ・変身後のスキル：タップ4回（純粋な円形消去・密度次第で約20消去）＋最後の1回（特大タップで全消去！）
 // =========================================================
 let ironmanStage = 0;         // 0〜3（3で永続変身）
 const IRONMAN_MAX_STAGE = 3;
@@ -206,32 +206,35 @@ function fireIronmanTap(x, y) {
       spawnRingEffect(x, y, Math.max(w, h) * 1.1, "#ff4d6d");
       spawnRingEffect(x, y, Math.max(w, h) * 0.75, "#ffd166");
     }
-    if (typeof spawnBurstParticles === "function") spawnBurstParticles(x, y, 26, "#ffd166", "💥");
-    if (typeof screenShakeTimer !== "undefined") screenShakeTimer = 0.55;
+    if (typeof spawnBurstParticles === "function") spawnBurstParticles(x, y, 24, "#ffd166", "💥");
+    if (typeof screenShakeTimer !== "undefined") screenShakeTimer = 0.5;
     if (typeof flashColor !== "undefined") flashColor = "#ff4d6d";
-    if (typeof flashAlpha !== "undefined") flashAlpha = 0.65;
-    if (typeof triggerSkillCutin === "function") triggerSkillCutin("💥 最終弾・全消去！！", 1.1);
+    if (typeof flashAlpha !== "undefined") flashAlpha = 0.6;
+    if (typeof triggerSkillCutin === "function") triggerSkillCutin("💥 最終弾・全消去！！", 1.0);
 
-    const bonusCoins = Math.floor(allTargets.length * (12 + sl * 2));
+    const bonusCoins = Math.floor(allTargets.length * (6 + sl * 1.0));
     if (bonusCoins > 0 && typeof earnedCoins !== "undefined") earnedCoins += bonusCoins;
     if (allTargets.length > 0 && typeof removeBodies === "function") removeBodies(allTargets, false);
     if (typeof spawnTextEffect === "function") spawnTextEffect(w / 2, h * 0.42, `💥 全消去 +${bonusCoins}コイン`, "#ffd166");
   } else {
-    // 1〜4発目：タップ位置から近い順に約20消去！
-    const maxRemove = 18 + Math.min(6, sl);
-    const candidates = tsums
-      .filter((t) => t && t.tsumData && !t.tsumData.isBomb)
-      .sort((a, b) => Math.hypot(a.position.x - x, a.position.y - y) - Math.hypot(b.position.x - x, b.position.y - y));
-    const targets = candidates.slice(0, maxRemove);
-    const hitR = (typeof TSUM_RADIUS !== "undefined" ? TSUM_RADIUS : 28) * 3.1;
+    // 1〜4発目：タップ位置から一定半径の純粋な円形消去（盤面の密度次第で約20消去！）
+    const hitR = (typeof TSUM_RADIUS !== "undefined" ? TSUM_RADIUS : 28) * (3.15 + sl * 0.08);
+    const targets = tsums.filter((t) => {
+      if (!t || !t.tsumData || t.tsumData.isBomb) return false;
+      return Math.hypot(t.position.x - x, t.position.y - y) <= hitR;
+    });
     if (typeof spawnRingEffect === "function") spawnRingEffect(x, y, hitR, "#ffd166");
-    if (typeof spawnBurstParticles === "function") spawnBurstParticles(x, y, 10, "#ffd166", "⚡");
-    if (typeof flashColor !== "undefined") { flashColor = "#ffd166"; flashAlpha = 0.25; }
+    if (typeof spawnBurstParticles === "function") spawnBurstParticles(x, y, 8, "#ffd166", "⚡");
+    if (typeof flashColor !== "undefined") { flashColor = "#ffd166"; flashAlpha = 0.22; }
     if (targets.length > 0 && typeof removeBodies === "function") removeBodies(targets, false);
   }
 
   ironmanTapsLeft--;
-  if (ironmanTapsLeft <= 0) ironmanTapMode = false;
+  // タップ連射中に勝手にスキルゲージが溜まらないよう常に0に保つ
+  skillGauge = 0;
+  if (ironmanTapsLeft <= 0) {
+    ironmanTapMode = false;
+  }
   if (typeof updateGameHUD === "function") updateGameHUD();
 }
 
@@ -292,7 +295,12 @@ if (typeof origGetReqSK === "function") {
     if (charData && charData.id === "detective_boys") {
       return dbComboActive ? Math.max(7, 10 - Math.floor((sl - 1) * 0.6)) : Math.max(13, 18 - (sl - 1));
     }
-    return origGetReqSK.apply(this, arguments);
+    const baseReq = origGetReqSK.apply(this, arguments);
+    // アイアンマン：変身前（装着フェーズ）は必要スキル数を 3 軽くする！
+    if (charData && charData.skillType === "ironman_transform" && !isIronmanTransformed()) {
+      return Math.max(8, baseReq - 3);
+    }
+    return baseReq;
   };
 }
 
@@ -318,13 +326,12 @@ window.triggerSkill = function () {
     skillGauge = 0;
 
     if (!isIronmanTransformed()) {
-      // 装着フェーズ（1/3, 2/3, 3/3で永続変身完成！）
       ironmanStage++;
       const w = canvas.width, h = canvas.height, cx = w / 2, cy = h * 0.52;
       const r = TSUM_RADIUS * (2.5 + ironmanStage * 0.35);
       const targets = tsums.filter((t) => t && !t.tsumData.isBomb && Math.hypot(t.position.x - cx, t.position.y - cy) <= r);
       if (isIronmanTransformed()) {
-        triggerSkillCutin("🤖 フルアーマー完成！永続変身！", 1.3);
+        triggerSkillCutin("🤖 フルアーマー完成！永続変身！", 1.2);
         flashColor = "#ffd166"; flashAlpha = 0.55;
       } else {
         triggerSkillCutin(`🧑‍🔧 アーマー装着 ${ironmanStage}/${IRONMAN_MAX_STAGE}`, 1.0);
@@ -333,11 +340,10 @@ window.triggerSkill = function () {
       spawnRingEffect(cx, cy, r, "#ffd166");
       if (targets.length > 0) removeBodies(targets, false);
     } else {
-      // 変身後：タップ4回（各約20消去）＋最後の特大タップ（全消去）！
       ironmanTapMode = true;
       ironmanTapsLeft = 5;
-      triggerSkillCutin("⚡ タップ4回＋最後は全消去！", 1.2);
-      flashColor = "#ff4d6d"; flashAlpha = 0.4;
+      triggerSkillCutin("⚡ タップ4回＋最後は全消去！", 1.0);
+      flashColor = "#ff4d6d"; flashAlpha = 0.35;
     }
     updateGameHUD();
     return;
@@ -427,7 +433,12 @@ if (typeof origRemoveSK === "function") {
       updateGameHUD();
       return res;
     }
-    return origRemoveSK.apply(this, arguments);
+    const res = origRemoveSK.apply(this, arguments);
+    // タップ連射モード中はスキルゲージを絶対に溜めない（無限ループ防止）
+    if (myTsum && myTsum.skillType === "ironman_transform" && ironmanTapMode) {
+      skillGauge = 0;
+    }
+    return res;
   };
 }
 
