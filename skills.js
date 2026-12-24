@@ -2,7 +2,7 @@
 // 特殊スキル保管庫（skills.js）
 // ・オリーハン＆ブレード・ゼロ
 // ・少年探偵団セット
-// ・アイアンマン(変身)（変身前は必要数-3で軽量化 → 変身後は円形消去×4＋最終全消去）
+// ・アイアンマン(変身)（変身前-3・変身後-2／円形消去×4＋最終全消去・強化バランス版）
 // =========================================================
 
 // --- 共通ヘルパー ---
@@ -174,9 +174,9 @@ function triggerHaibaraFinish() {
 
 // =========================================================
 // 3. アイアンマン（変身）
-// ・1〜2回目：パーツ装着（中範囲消去／変身前は必要ツム数 -3 軽量化！）
+// ・1〜2回目：パーツ装着（中範囲消去／変身前は必要ツム数 -3 軽量化）
 // ・3回目：永続フルアーマー完成（🤖姿のままプレイ終了まで継続）
-// ・変身後のスキル：タップ4回（純粋な円形消去・密度次第で約20消去）＋最後の1回（特大タップで全消去！）
+// ・変身後（必要ツム数 -2）：タップ4回（大きめの円形消去＋コイン補正）＋最終特大タップ（全消去＋大コイン補正）
 // =========================================================
 let ironmanStage = 0;         // 0〜3（3で永続変身）
 const IRONMAN_MAX_STAGE = 3;
@@ -212,13 +212,13 @@ function fireIronmanTap(x, y) {
     if (typeof flashAlpha !== "undefined") flashAlpha = 0.6;
     if (typeof triggerSkillCutin === "function") triggerSkillCutin("💥 最終弾・全消去！！", 1.0);
 
-    const bonusCoins = Math.floor(allTargets.length * (6 + sl * 1.0));
+    const bonusCoins = Math.floor(allTargets.length * (14 + sl * 2.0));
     if (bonusCoins > 0 && typeof earnedCoins !== "undefined") earnedCoins += bonusCoins;
     if (allTargets.length > 0 && typeof removeBodies === "function") removeBodies(allTargets, false);
     if (typeof spawnTextEffect === "function") spawnTextEffect(w / 2, h * 0.42, `💥 全消去 +${bonusCoins}コイン`, "#ffd166");
   } else {
-    // 1〜4発目：タップ位置から一定半径の純粋な円形消去（盤面の密度次第で約20消去！）
-    const hitR = (typeof TSUM_RADIUS !== "undefined" ? TSUM_RADIUS : 28) * (3.15 + sl * 0.08);
+    // 1〜4発目：タップ位置から大きめの円形消去＋マイルドなコイン補正
+    const hitR = (typeof TSUM_RADIUS !== "undefined" ? TSUM_RADIUS : 28) * (3.8 + sl * 0.12);
     const targets = tsums.filter((t) => {
       if (!t || !t.tsumData || t.tsumData.isBomb) return false;
       return Math.hypot(t.position.x - x, t.position.y - y) <= hitR;
@@ -226,7 +226,11 @@ function fireIronmanTap(x, y) {
     if (typeof spawnRingEffect === "function") spawnRingEffect(x, y, hitR, "#ffd166");
     if (typeof spawnBurstParticles === "function") spawnBurstParticles(x, y, 8, "#ffd166", "⚡");
     if (typeof flashColor !== "undefined") { flashColor = "#ffd166"; flashAlpha = 0.22; }
-    if (targets.length > 0 && typeof removeBodies === "function") removeBodies(targets, false);
+    if (targets.length > 0 && typeof removeBodies === "function") {
+      const tapCoins = Math.floor(targets.length * (4 + sl * 0.8));
+      if (tapCoins > 0 && typeof earnedCoins !== "undefined") earnedCoins += tapCoins;
+      removeBodies(targets, false);
+    }
   }
 
   ironmanTapsLeft--;
@@ -296,9 +300,9 @@ if (typeof origGetReqSK === "function") {
       return dbComboActive ? Math.max(7, 10 - Math.floor((sl - 1) * 0.6)) : Math.max(13, 18 - (sl - 1));
     }
     const baseReq = origGetReqSK.apply(this, arguments);
-    // アイアンマン：変身前（装着フェーズ）は必要スキル数を 3 軽くする！
-    if (charData && charData.skillType === "ironman_transform" && !isIronmanTransformed()) {
-      return Math.max(8, baseReq - 3);
+    // アイアンマン：変身前は -3、変身後は -2 軽くしてテンポ良く！
+    if (charData && charData.skillType === "ironman_transform") {
+      return Math.max(8, baseReq - (isIronmanTransformed() ? 2 : 3));
     }
     return baseReq;
   };
