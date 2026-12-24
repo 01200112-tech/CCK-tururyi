@@ -10,9 +10,9 @@ function forceUpdateBox40Banner() {
   if (!banner) return;
   const txt = banner.textContent || "";
   if (
-    txt.includes("全20体") ||
-    txt.includes("少年探偵団セット") ||
-    (typeof currentGachaBox !== "undefined" && currentGachaBox === "premium" && !txt.includes("全40体"))
+    typeof currentGachaBox !== "undefined" &&
+    currentGachaBox === "premium" &&
+    !txt.includes("アンデスタンミク")
   ) {
     banner.innerHTML = `
       <div style="font-weight:900;font-size:15px;color:#ffd166;">🎁 プレミアムBOX（全40体）</div>
@@ -32,16 +32,15 @@ if (typeof origRenderGachaBannerPB === "function") {
     return res;
   };
 }
-setInterval(forceUpdateBox40Banner, 200);
+setInterval(forceUpdateBox40Banner, 250);
 
 // --- アンデスタンミク専用状態管理 ---
 let mikuActive = false;
 let mikuGauge = 0;
-let mikuTimer = null;
-let mikuRemoving = false;
-let prevMikuCharge = 0;
+let mikuTimeLeft = 0;
+let mikuRemoving = false; // 無限ループ防止フラグ
 const MIKU_GAUGE_MAX = 100;
-const MIKU_DURATION_MS = 6500; // スキル効果時間（6.5秒）
+const MIKU_DURATION_SEC = 6.5; // スキル効果時間（秒）
 const MIKU_COIN_PENALTY = 0.72; // コイン補正（マレウスより大きめのマイナス補正）
 const MIKU_SCORE_PENALTY = 0.80; // スコア補正
 
@@ -49,7 +48,7 @@ function isMikuSelected() {
   return typeof saveData !== "undefined" && saveData.myTsumId === "understand_miku";
 }
 
-// 専用ゲージHUD（発動中のみ表示）
+// 専用ゲージHUD（発動中のみ左上に表示）
 function ensureMikuHUD() {
   let el = document.getElementById("miku-gauge-hud");
   const gameScreen = document.getElementById("screen-game") || document.body;
@@ -57,7 +56,7 @@ function ensureMikuHUD() {
     el = document.createElement("div");
     el.id = "miku-gauge-hud";
     el.style.cssText =
-      "display:none;position:absolute;top:64px;left:12px;background:rgba(15,23,42,0.88);border:2px solid #2dd4bf;border-radius:10px;padding:6px 10px;color:#fff;font-weight:900;font-size:11px;z-index:999;min-width:140px;box-shadow:0 4px 12px rgba(0,0,0,0.45);";
+      "display:none;position:absolute;top:72px;left:12px;background:rgba(15,23,42,0.9);border:2px solid #2dd4bf;border-radius:10px;padding:6px 10px;color:#fff;font-weight:900;font-size:11px;z-index:40;min-width:146px;box-shadow:0 4px 12px rgba(0,0,0,0.45);pointer-events:none;";
     gameScreen.appendChild(el);
   }
   return el;
@@ -74,7 +73,7 @@ function updateMikuHUD() {
   const ready = mikuGauge >= MIKU_GAUGE_MAX;
   el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-      <span style="color:#5eead4;">🎤 ミク蓄積</span>
+      <span style="color:#5eead4;">🎤 ミク ${mikuTimeLeft.toFixed(1)}s</span>
       <span style="color:${ready ? "#f472b6" : "#fff"};">${mikuGauge} / ${MIKU_GAUGE_MAX}${ready ? " ★" : ""}</span>
     </div>
     <div style="width:100%;height:8px;background:#334155;border-radius:4px;overflow:hidden;">
@@ -83,32 +82,19 @@ function updateMikuHUD() {
   `;
 }
 
-// アンデスタンミクのスキルを開始する共通関数
-function startMikuSkill() {
-  if (mikuActive) return;
-  if (typeof gameRunning === "undefined" || !gameRunning) return;
-  mikuActive = true;
-  mikuGauge = 0;
-  if (mikuTimer) clearTimeout(mikuTimer);
-  if (typeof triggerSkillCutin === "function") {
-    triggerSkillCutin("🎤 アンデスタンミク！マレ系発動！", 0.9);
-  }
-  updateMikuHUD();
-  mikuTimer = setTimeout(finishMikuSkill, MIKU_DURATION_MS);
-}
-
 // 周囲を巻き込むマレフィセント系消去（無限ループ防止）
 function mikuExplodeAround(centerBodies) {
   if (!centerBodies || centerBodies.length === 0 || typeof tsums === "undefined") return;
   const targets = new Set();
-  const radius = 68;
+  const radius = (typeof TSUM_RADIUS !== "undefined" ? TSUM_RADIUS : 28) * 2.5;
   centerBodies.forEach((b) => {
     if (!b || !b.position) return;
     tsums.forEach((t) => {
       if (!t || !t.tsumData || t.tsumData.isBomb) return;
       if (centerBodies.includes(t)) return;
-      const dist = Math.hypot(t.position.x - b.position.x, t.position.y - b.position.y);
-      if (dist <= radius) targets.add(t);
+      if (Math.hypot(t.position.x - b.position.x, t.position.y - b.position.y) <= radius) {
+        targets.add(t);
+      }
     });
   });
 
@@ -128,10 +114,7 @@ function mikuExplodeAround(centerBodies) {
 function finishMikuSkill() {
   if (!mikuActive) return;
   mikuActive = false;
-  if (mikuTimer) {
-    clearTimeout(mikuTimer);
-    mikuTimer = null;
-  }
+  mikuTimeLeft = 0;
 
   const finalGauge = mikuGauge;
   mikuGauge = 0;
@@ -143,7 +126,7 @@ function finishMikuSkill() {
     const w = typeof canvas !== "undefined" ? canvas.width : 360;
     const h = typeof canvas !== "undefined" ? canvas.height : 500;
     if (typeof triggerSkillCutin === "function") {
-      triggerSkillCutin(`🎤 蓄積${finalGauge}！中央特大消去！`, 1.0);
+      triggerSkillCutin(`🎤 蓄積${finalGauge}！中央特大消去！`, 1.1);
     }
     if (typeof flashColor !== "undefined") flashColor = "#2dd4bf";
     if (typeof flashAlpha !== "undefined") flashAlpha = 0.45;
@@ -180,48 +163,59 @@ function finishMikuSkill() {
     }
   } else {
     if (typeof triggerSkillCutin === "function") {
-      triggerSkillCutin(`💨 蓄積${finalGauge}…100未満のため不発`, 0.8);
+      triggerSkillCutin(`💨 蓄積${finalGauge}…100未満のため不発`, 0.9);
     }
   }
 
   if (typeof updateGameHUD === "function") updateGameHUD();
 }
 
-// スキルボタンのクリック / ゲージ消費（0へのリセット）を監視して確実に発動
-setInterval(() => {
-  if (!isMikuSelected() || typeof gameRunning === "undefined" || !gameRunning) {
-    prevMikuCharge = 0;
-    return;
-  }
-  const curCharge = typeof skillCharge !== "undefined" ? skillCharge : 0;
-  // 直前まで15以上あったのに0に落ちた＝スキルが発動された
-  if (prevMikuCharge >= 15 && curCharge === 0 && !mikuActive) {
-    startMikuSkill();
-  }
-  prevMikuCharge = curCharge;
-  updateMikuHUD();
-}, 100);
+// スキルボタン押下をキャプチャフェーズで横取り（game.js の addEventListener より先に確実に動く）
+const btnSkillEl = document.getElementById("btn-skill");
+if (btnSkillEl) {
+  btnSkillEl.addEventListener(
+    "click",
+    (e) => {
+      if (!isMikuSelected()) return;
+      if (typeof gameRunning === "undefined" || !gameRunning || gamePaused || isSkillAnimating) return;
 
-// 念のため activateSkill 側もフックしておく
-const origActivateSkillPB = window.activateSkill;
-if (typeof origActivateSkillPB === "function") {
-  window.activateSkill = function () {
-    if (isMikuSelected()) {
-      if (typeof gameRunning === "undefined" || !gameRunning) return;
-      const req = (typeof getCharById === "function" && getCharById("understand_miku")?.skillCharge) || 20;
-      if (typeof skillCharge === "undefined" || skillCharge < req) return;
-      skillCharge = 0;
-      prevMikuCharge = 0;
-      if (typeof evSkillCount !== "undefined") evSkillCount++;
-      startMikuSkill();
+      const myTsum = getCharById(saveData.myTsumId);
+      const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
+      if (typeof skillGauge === "undefined" || skillGauge < req) return;
+
+      e.stopImmediatePropagation();
+      skillGauge = 0;
+      mikuActive = true;
+      mikuGauge = 0;
+      mikuTimeLeft = MIKU_DURATION_SEC;
+
+      if (typeof triggerSkillCutin === "function") {
+        triggerSkillCutin("🎤 アンデスタンミク！マレ系発動！", 0.9);
+      }
+      if (typeof spawnRingEffect === "function" && typeof canvas !== "undefined") {
+        spawnRingEffect(canvas.width / 2, canvas.height / 2, canvas.width * 0.7, "#2dd4bf");
+      }
+      updateMikuHUD();
       if (typeof updateGameHUD === "function") updateGameHUD();
-      return;
-    }
-    return origActivateSkillPB.apply(this, arguments);
-  };
+    },
+    true
+  );
 }
 
-// ツム消去フック（マレ系巻き込み＋ゲージ加算）
+// 効果時間カウントダウン（ポーズ中は止まる）
+setInterval(() => {
+  if (!mikuActive || typeof gameRunning === "undefined" || !gameRunning || gamePaused || isSkillAnimating) {
+    return;
+  }
+  mikuTimeLeft = Math.max(0, mikuTimeLeft - 0.1);
+  if (mikuTimeLeft <= 0) {
+    finishMikuSkill();
+  } else {
+    updateMikuHUD();
+  }
+}, 100);
+
+// ツム消去フック（マイツム消去時にマレ系巻き込み＋ゲージ加算＋マイナス補正）
 const origRemovePB = window.removeBodies;
 if (typeof origRemovePB === "function") {
   window.removeBodies = function (bodiesToRemove) {
@@ -233,13 +227,26 @@ if (typeof origRemovePB === "function") {
       isMikuSelected()
     ) {
       const myTsums = bodiesToRemove.filter(
-        (b) => b && b.tsumData && !b.tsumData.isBomb && b.tsumData.id === saveData.myTsumId
+        (b) => b && b.tsumData && !b.tsumData.isBomb && b.tsumData.char && b.tsumData.char.id === saveData.myTsumId
       );
 
       if (myTsums.length > 0) {
         mikuGauge += myTsums.length;
+        const beforeScore = typeof score !== "undefined" ? score : 0;
+        const beforeCoins = typeof earnedCoins !== "undefined" ? earnedCoins : 0;
+
         const res = origRemovePB.apply(this, arguments);
         mikuExplodeAround(myTsums);
+
+        if (typeof score !== "undefined") {
+          const diffS = score - beforeScore;
+          if (diffS > 0) score = beforeScore + Math.floor(diffS * MIKU_SCORE_PENALTY);
+        }
+        if (typeof earnedCoins !== "undefined") {
+          const diffC = earnedCoins - beforeCoins;
+          if (diffC > 0) earnedCoins = beforeCoins + Math.floor(diffC * MIKU_COIN_PENALTY);
+        }
+
         updateMikuHUD();
         return res;
       }
@@ -254,12 +261,8 @@ if (typeof origStartPB === "function") {
   window.startGame = function () {
     mikuActive = false;
     mikuGauge = 0;
+    mikuTimeLeft = 0;
     mikuRemoving = false;
-    prevMikuCharge = 0;
-    if (mikuTimer) {
-      clearTimeout(mikuTimer);
-      mikuTimer = null;
-    }
     const res = origStartPB.apply(this, arguments);
     updateMikuHUD();
     return res;
