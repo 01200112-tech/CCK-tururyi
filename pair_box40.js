@@ -4,26 +4,37 @@
 // ・『アンデスタンミク』（understand_miku / マレ系＋終了後100以上で中央特大消去）
 // =========================================================
 
-// プレミアムBOXのバナー表示を「全40体」に更新
+// プレミアムBOXのバナー表示を確実に「全40体」に書き換える
+function forceUpdateBox40Banner() {
+  const banner = document.getElementById("xmas-gacha-banner");
+  if (!banner) return;
+  const txt = banner.textContent || "";
+  if (
+    txt.includes("全20体") ||
+    txt.includes("少年探偵団セット") ||
+    (typeof currentGachaBox !== "undefined" && currentGachaBox === "premium" && !txt.includes("全40体"))
+  ) {
+    banner.innerHTML = `
+      <div style="font-weight:900;font-size:15px;color:#ffd166;">🎁 プレミアムBOX（全40体）</div>
+      <div style="font-size:11px;margin-top:4px;line-height:1.4;">
+        目玉新ツム2体(各3% / 合計6%)：<b>🐉マレウス・ドラゴニア</b>・<b>🎤アンデスタンミク</b><br>
+        常駐38体(合計94%)：既存19体 ＋ 新規19体
+      </div>
+    `;
+  }
+}
+
 const origRenderGachaBannerPB = window.renderGachaBanner;
 if (typeof origRenderGachaBannerPB === "function") {
   window.renderGachaBanner = function () {
     const res = origRenderGachaBannerPB.apply(this, arguments);
-    if (typeof currentGachaBox !== "undefined" && currentGachaBox === "premium") {
-      const banner = document.getElementById("xmas-gacha-banner");
-      if (banner) {
-        banner.innerHTML = `
-          <div style="font-weight:900;font-size:15px;color:#ffd166;">🎁 プレミアムBOX（全40体）</div>
-          <div style="font-size:11px;margin-top:4px;line-height:1.4;">
-            目玉新ツム2体(各3% / 合計6%)：<b>🐉マレウス・ドラゴニア</b>・<b>🎤アンデスタンミク</b><br>
-            常駐38体(合計94%)：既存19体 ＋ 新規19体
-          </div>
-        `;
-      }
-    }
+    forceUpdateBox40Banner();
     return res;
   };
 }
+
+// タブ切り替えや初期描画でも漏らさないように定期チェック
+setInterval(forceUpdateBox40Banner, 200);
 
 // --- アンデスタンミク専用状態管理 ---
 let mikuActive = false;
@@ -131,7 +142,6 @@ function finishMikuSkill() {
     );
 
     if (targets.length > 0 && typeof removeBodies === "function") {
-      // マイナス補正を反映してコイン・スコアを調整
       const beforeScore = typeof score !== "undefined" ? score : 0;
       const beforeCoins = typeof earnedCoins !== "undefined" ? earnedCoins : 0;
 
@@ -189,7 +199,7 @@ if (typeof origActivateSkillPB === "function") {
   };
 }
 
-// ツム消去フック（マレ系巻き込み＋ゲージ加算＋マイナス補正）
+// ツム消去フック（マレ系巻き込み＋ゲージ加算）
 const origRemovePB = window.removeBodies;
 if (typeof origRemovePB === "function") {
   window.removeBodies = function (bodiesToRemove) {
