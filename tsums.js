@@ -1,7 +1,7 @@
 // =========================================================
 // ツム（キャラクター）データ一覧
 // ・初期マイツム：闇夜の魔神チェルナボーグ
-// ・プレミアムBOX：全40体（当たりペア2体 計6% ＋ 常駐38体 計94%）
+// ・プレミアムBOX：全40体（目玉新ツム2体 計6% ＋ 常駐38体 計94%）
 // ・少年探偵団セット / ジャック＆サリー：ガチャ排出終了（所持データは維持）
 // =========================================================
 const TSUM_CHARACTERS = [
@@ -56,40 +56,33 @@ const TSUM_CHARACTERS = [
     baseScore: 170
   },
 
-  // --- プレミアムBOX：当たりペアツム2体（各3% / 合計6%） ---
-  // ※ジャック＆サリーと競合しないよう isPair は付けず isCustomPair のみ付与
+  // --- プレミアムBOX：当たり新ツム2体（各3% / 合計6%） ---
   {
-    id: "pair_dice_strike",
-    name: "ダイス＆ストライク",
-    emoji: "🎲",
-    subEmoji: "⚔️",
-    color: "#0f172a",
-    borderColor: "#f59e0b",
-    rarity: "PAIR",
-    isCustomPair: true,
+    id: "malleus_draconia",
+    name: "マレウス・ドラゴニア",
+    emoji: "🐉",
+    color: "#0b132b",
+    borderColor: "#2ec4b6",
+    rarity: "SSR",
     box: "premium",
     gachaWeight: 3,
-    skillName: "左:サイコロ(1〜6)で消去形変化 / 右:出目の数だけ斜め連続斬撃",
-    skillType: "pair_dice_strike",
-    skillCharge: 12,
-    subSkillCharge: 14,
-    baseScore: 175
+    skillName: "少しの間つなげたツムのまわりも消すよ！",
+    skillType: "maleficent",
+    skillCharge: 19,
+    baseScore: 170
   },
   {
-    id: "pair_secret_q",
-    name: "？？？",
-    emoji: "❓",
-    subEmoji: "✨",
-    color: "#4c1d95",
-    borderColor: "#facc15",
-    rarity: "PAIR",
-    isCustomPair: true,
+    id: "understand_miku",
+    name: "アンデスタンミク",
+    emoji: "🎤",
+    color: "#0d9488",
+    borderColor: "#f472b6",
+    rarity: "SSR",
     box: "premium",
     gachaWeight: 3,
-    skillName: "シークレットペアツム！（引いてからのお楽しみ）",
-    skillType: "pair_secret_q",
-    skillCharge: 12,
-    subSkillCharge: 14,
+    skillName: "マレ系＋消去数でゲージ蓄積！終了後に100以上で中央特大消去（補正大きめ）",
+    skillType: "understand_miku",
+    skillCharge: 20,
     baseScore: 175
   },
 
