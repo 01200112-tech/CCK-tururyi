@@ -72,7 +72,7 @@ const TSUM_CHARACTERS = [
     baseScore: 175
   },
 
-  // --- 新ツム：オリーハン＆ブレード・ゼロ ---
+  // --- ペアツム：オリーハン＆ブレード・ゼロ ---
   {
     id: "pair_orihan_blade",
     name: "オリーハン＆ブレード・ゼロ",
@@ -86,6 +86,20 @@ const TSUM_CHARACTERS = [
     skillType: "pair_orihan_blade",
     skillCharge: 14,
     subSkillCharge: 14,
+    baseScore: 180
+  },
+
+  // --- 新ツム：アイアンマン（アーマー変身） ---
+  {
+    id: "ironman_transform",
+    name: "アイアンマン(変身)",
+    emoji: "🧑‍🔧",
+    color: "#b11226",
+    borderColor: "#ffd166",
+    rarity: "SSR",
+    skillName: "アーマー変身！タップでリパルサー3発（最終弾は特大＋コイン補正）",
+    skillType: "ironman_transform",
+    skillCharge: 18,
     baseScore: 180
   },
 
