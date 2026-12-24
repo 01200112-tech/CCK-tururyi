@@ -2,9 +2,9 @@
 // 新ペアツム2体：
 // ・『ダイス＆ストライク』（pair_dice_strike）
 // ・『？？？ → エヴォル＆コア』（pair_secret_q / ID維持でSL.3引き継ぎ）
-// ・進化は運次第で失敗・リセット（ジュディ＆ニック風）
-// ・左下に丸ボタン2個並びのUIレイアウト
-// ・ペアツム専用の見た目を canvas に直接描画
+// ・修正1：マイツムを消した分だけゲージが貯まるように修正
+// ・修正2：左「🧬進化」・右「💥消去」のボタン表示を正しく統一
+// ・修正3：進化成功率を大幅UP＆失敗時は1段階ダウンのみに変更
 // =========================================================
 
 // プレミアムBOXのバナー表示を「全40体」に書き換える
@@ -34,10 +34,9 @@ let pairLastDice = 3;            // ダイスの出目（1〜6）
 let pairEvolLv = 1;              // エヴォル＆コアの進化段階（1〜4）
 let isPairSkillRemoving = false; // 無限ループ防止フラグ
 
-const PAIR_LEFT_REQ = 13;
-const PAIR_RIGHT_REQ = 15;
+const PAIR_LEFT_REQ = 12;        // マイツム消去数ベース
+const PAIR_RIGHT_REQ = 14;
 
-// スキルボタンのすぐ左に丸いサブボタンを配置（イメージ図どおり）
 function ensurePairHUD() {
   let el = document.getElementById("pair-skill-hud");
   if (!el) {
@@ -64,9 +63,9 @@ function updatePairHUD() {
 
   const isDice = myTsum.id === "pair_dice_strike";
   const lLabel = isDice ? `🎲` : `🧬`;
-  const lSub = isDice ? `出目${pairLastDice}` : `Lv.${pairEvolLv}`;
+  const lSub = isDice ? `ダイス(${pairLastDice})` : `進化 Lv.${pairEvolLv}`;
   const rLabel = isDice ? `⚔️` : `💥`;
-  const rSub = isDice ? `${pairLastDice}連` : `進化`;
+  const rSub = isDice ? `${pairLastDice}連撃` : `消去`;
 
   const lColor = isDice ? "#f59e0b" : "#06b6d4";
   const rColor = isDice ? "#ef4444" : "#a855f7";
@@ -77,15 +76,15 @@ function updatePairHUD() {
   const rReady = pairRightGauge >= PAIR_RIGHT_REQ;
 
   el.innerHTML = `
-    <button id="btn-pair-left" style="width:58px;height:58px;border-radius:50%;border:3px solid ${lReady ? "#fff" : lColor};background:${lReady ? lColor : "#1e293b"};color:#fff;font-weight:900;font-size:10px;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:${lReady ? "0 0 14px " + lColor : "0 2px 6px rgba(0,0,0,0.4)"};">
+    <button id="btn-pair-left" style="width:62px;height:62px;border-radius:50%;border:3px solid ${lReady ? "#fff" : lColor};background:${lReady ? lColor : "#1e293b"};color:#fff;font-weight:900;font-size:10px;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:${lReady ? "0 0 14px " + lColor : "0 2px 6px rgba(0,0,0,0.4)"};">
       <span style="font-size:18px;">${lLabel}</span>
       <span>${lReady ? "発動" : lPct + "%"}</span>
-      <span style="font-size:9px;opacity:0.9;">${lSub}</span>
+      <span style="font-size:8px;opacity:0.95;">${lSub}</span>
     </button>
-    <button id="btn-pair-right" style="width:58px;height:58px;border-radius:50%;border:3px solid ${rReady ? "#fff" : rColor};background:${rReady ? rColor : "#1e293b"};color:#fff;font-weight:900;font-size:10px;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:${rReady ? "0 0 14px " + rColor : "0 2px 6px rgba(0,0,0,0.4)"};">
+    <button id="btn-pair-right" style="width:62px;height:62px;border-radius:50%;border:3px solid ${rReady ? "#fff" : rColor};background:${rReady ? rColor : "#1e293b"};color:#fff;font-weight:900;font-size:10px;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:${rReady ? "0 0 14px " + rColor : "0 2px 6px rgba(0,0,0,0.4)"};">
       <span style="font-size:18px;">${rLabel}</span>
       <span>${rReady ? "発動" : rPct + "%"}</span>
-      <span style="font-size:9px;opacity:0.9;">${rSub}</span>
+      <span style="font-size:8px;opacity:0.95;">${rSub}</span>
     </button>
   `;
 
@@ -118,7 +117,6 @@ function triggerCustomPairSkill(side) {
     if (typeof evSkillCount !== "undefined") evSkillCount++;
 
     if (isDice) {
-      // ダイス：1〜6の出目で消去形が変わる
       const roll = Math.floor(Math.random() * 6) + 1;
       pairLastDice = roll;
       if (roll <= 3) {
@@ -140,9 +138,9 @@ function triggerCustomPairSkill(side) {
         spawnRingEffect(w / 2, h / 2, w, "#fde047");
       }
     } else {
-      // コア：確率で進化！失敗するとジュディ＆ニック風にストップ（Lv.1にリセット）
-      const successRates = { 1: 0.85, 2: 0.70, 3: 0.55, 4: 0.50 };
-      const rate = successRates[pairEvolLv] || 0.5;
+      // 進化確率を大幅に引き上げ（失敗時は1段階下がるだけ）
+      const successRates = { 1: 0.95, 2: 0.85, 3: 0.75, 4: 0.80 };
+      const rate = successRates[pairEvolLv] || 0.75;
       const ok = Math.random() < rate;
 
       if (ok && pairEvolLv < 4) {
@@ -159,9 +157,8 @@ function triggerCustomPairSkill(side) {
         removeByPairSkill(shuffled.slice(0, 14));
         spawnRingEffect(w / 2, h * 0.55, 140, "#38bdf8");
       } else {
-        // 運が悪くて進化失敗・終了！
-        pairEvolLv = 1;
-        triggerSkillCutin(`💨 進化失敗…Lv.1にリセット`, 1.0);
+        pairEvolLv = Math.max(1, pairEvolLv - 1);
+        triggerSkillCutin(`💨 進化失敗…Lv.${pairEvolLv}にダウン`, 1.0);
         flashColor = "#64748b";
         flashAlpha = 0.3;
         const shuffled = tsums.filter((t) => !t.tsumData.isBomb).sort(() => Math.random() - 0.5);
@@ -174,7 +171,6 @@ function triggerCustomPairSkill(side) {
     if (typeof evSkillCount !== "undefined") evSkillCount++;
 
     if (isDice) {
-      // ストライク：出目の数だけ連続斬撃
       const hits = Math.max(1, pairLastDice);
       triggerSkillCutin(`⚔️ ストライク ${hits}連撃！`, 1.0);
       flashColor = "#ef4444";
@@ -184,18 +180,17 @@ function triggerCustomPairSkill(side) {
       removeByPairSkill(shuffled.slice(0, Math.min(shuffled.length, hits * 5)));
       spawnRingEffect(w / 2, h * 0.55, w * 0.85, "#ef4444");
     } else {
-      // エヴォル：今の進化Lvに応じた消去（Lv.4なら全消去＋少し還元）
       if (pairEvolLv === 1) {
         triggerSkillCutin(`💥 エヴォル Lv.1 小消去`, 0.9);
-        const targets = tsums.filter((t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.55) < 90);
+        const targets = tsums.filter((t) => !t.tsumData.isBomb && Math.hypot(t.position.x - w / 2, t.position.y - h * 0.55) < 95);
         removeByPairSkill(targets);
       } else if (pairEvolLv === 2) {
         triggerSkillCutin(`💥 エヴォル Lv.2 横2本消去`, 0.9);
-        const targets = tsums.filter((t) => !t.tsumData.isBomb && (Math.abs(t.position.y - h * 0.42) < 34 || Math.abs(t.position.y - h * 0.68) < 34));
+        const targets = tsums.filter((t) => !t.tsumData.isBomb && (Math.abs(t.position.y - h * 0.42) < 36 || Math.abs(t.position.y - h * 0.68) < 36));
         removeByPairSkill(targets);
       } else if (pairEvolLv === 3) {
         triggerSkillCutin(`💥 エヴォル Lv.3 十字＋中央消去！`, 1.0);
-        const targets = tsums.filter((t) => !t.tsumData.isBomb && (Math.abs(t.position.x - w / 2) < 42 || Math.abs(t.position.y - h * 0.55) < 42 || Math.hypot(t.position.x - w / 2, t.position.y - h * 0.55) < 110));
+        const targets = tsums.filter((t) => !t.tsumData.isBomb && (Math.abs(t.position.x - w / 2) < 44 || Math.abs(t.position.y - h * 0.55) < 44 || Math.hypot(t.position.x - w / 2, t.position.y - h * 0.55) < 115));
         removeByPairSkill(targets);
       } else {
         triggerSkillCutin(`🌟 最終形態エヴォル！全消去！`, 1.1);
@@ -205,7 +200,7 @@ function triggerCustomPairSkill(side) {
         const targets = tsums.filter((t) => !t.tsumData.isBomb);
         removeByPairSkill(targets);
         pairLeftGauge = Math.min(PAIR_LEFT_REQ, pairLeftGauge + 5);
-        pairEvolLv = 1; // 全消去後は次の進化サイクルへ
+        pairEvolLv = 1;
       }
       spawnRingEffect(w / 2, h * 0.55, w * 0.8, "#a855f7");
     }
@@ -213,73 +208,6 @@ function triggerCustomPairSkill(side) {
 
   updatePairHUD();
   if (typeof updateGameHUD === "function") updateGameHUD();
-}
-
-// ペアツム専用の見た目を canvas 上に描画するフック
-const origDrawTsumPB = window.drawTsum;
-if (typeof origDrawTsumPB === "function") {
-  window.drawTsum = function (ctx, body) {
-    const td = body && body.tsumData;
-    if (td && (td.id === "pair_dice_strike" || td.id === "pair_secret_q")) {
-      const r = body.circleRadius || (typeof TSUM_RADIUS !== "undefined" ? TSUM_RADIUS : 22);
-      ctx.save();
-      ctx.translate(body.position.x, body.position.y);
-      ctx.rotate(body.angle || 0);
-
-      if (td.id === "pair_dice_strike") {
-        // ダイス＆ストライク：サイコロ風丸四角＋赤い剣ライン
-        ctx.fillStyle = "#1e293b";
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "#fef3c7";
-        ctx.fillRect(-r * 0.48, -r * 0.48, r * 0.96, r * 0.96);
-        ctx.fillStyle = "#ef4444";
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.16, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#0f172a";
-        [[-0.26, -0.26], [0.26, 0.26], [-0.26, 0.26], [0.26, -0.26]].forEach(([dx, dy]) => {
-          ctx.beginPath();
-          ctx.arc(r * dx, r * dy, r * 0.1, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      } else {
-        // エヴォル＆コア（？？？）：発光コア＋外リング＋翼風マーク
-        const g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
-        g.addColorStop(0, "#e0f2fe");
-        g.addColorStop(0.55, "#06b6d4");
-        g.addColorStop(1, "#581c87");
-        ctx.fillStyle = g;
-        ctx.strokeStyle = "#facc15";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.strokeStyle = "rgba(255,255,255,0.85)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.58, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = "#fef08a";
-        ctx.font = `bold ${Math.round(r * 0.95)}px sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("✦", 0, 1);
-      }
-
-      ctx.restore();
-      return;
-    }
-    return origDrawTsumPB.apply(this, arguments);
-  };
 }
 
 const origStartPB = window.startGame;
@@ -296,16 +224,21 @@ if (typeof origStartPB === "function") {
   };
 }
 
+// マイツムだけをカウントしてスキルゲージを貯める
 const origRemovePB = window.removeBodies;
 if (typeof origRemovePB === "function") {
   window.removeBodies = function (bodiesToRemove) {
-    const cnt = bodiesToRemove ? bodiesToRemove.length : 0;
-    if (!isPairSkillRemoving && typeof getCharById === "function" && typeof saveData !== "undefined") {
+    if (!isPairSkillRemoving && bodiesToRemove && bodiesToRemove.length > 0 && typeof getCharById === "function" && typeof saveData !== "undefined") {
       const myTsum = getCharById(saveData.myTsumId);
-      if (myTsum && myTsum.isCustomPair && cnt > 0) {
-        pairLeftGauge = Math.min(PAIR_LEFT_REQ, pairLeftGauge + cnt);
-        pairRightGauge = Math.min(PAIR_RIGHT_REQ, pairRightGauge + cnt);
-        updatePairHUD();
+      if (myTsum && myTsum.isCustomPair) {
+        const myTsumCount = bodiesToRemove.filter(
+          (b) => b && b.tsumData && !b.tsumData.isBomb && b.tsumData.id === saveData.myTsumId
+        ).length;
+        if (myTsumCount > 0) {
+          pairLeftGauge = Math.min(PAIR_LEFT_REQ, pairLeftGauge + myTsumCount);
+          pairRightGauge = Math.min(PAIR_RIGHT_REQ, pairRightGauge + myTsumCount);
+          updatePairHUD();
+        }
       }
     }
     return origRemovePB.apply(this, arguments);
