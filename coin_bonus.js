@@ -129,3 +129,50 @@ setTimeout(() => {
   ensureCoinBonusButton();
   updateCoinBonusButton();
 }, 150);
+// =========================================================
+// コイン演出（大型アプデ追加分）
+// ・消去やスキルで earnedCoins が増えた瞬間に、画面にコイン粒＆獲得テキストを表示
+// =========================================================
+let lastObservedCoins = 0;
+
+function spawnCoinFlyEffect(amount, originX, originY) {
+  if (!amount || amount <= 0) return;
+  const w = typeof canvas !== "undefined" ? canvas.width : 360;
+  const h = typeof canvas !== "undefined" ? canvas.height : 500;
+  const x = originX != null ? originX : w / 2;
+  const y = originY != null ? originY : h * 0.45;
+
+  // コインの数に応じて粒の数を調整（最大12粒）
+  const burstCount = Math.min(12, Math.max(2, Math.floor(amount / 40)));
+  if (typeof spawnBurstParticles === "function") {
+    spawnBurstParticles(x, y, burstCount, "#fde047", "🪙");
+  }
+  if (typeof spawnTextEffect === "function" && amount >= 20) {
+    spawnTextEffect(x, y - 16, `🪙 +${amount.toLocaleString()}`, "#fde047");
+  }
+}
+
+// ゲーム開始時にリセット
+const origStartCoinFX = window.startGame;
+if (typeof origStartCoinFX === "function") {
+  window.startGame = function () {
+    lastObservedCoins = 0;
+    return origStartCoinFX.apply(this, arguments);
+  };
+}
+
+// 0.1秒ごとに earnedCoins の増加を検知してコイン演出を発動
+setInterval(() => {
+  if (typeof gameRunning === "undefined" || !gameRunning) {
+    lastObservedCoins = 0;
+    return;
+  }
+  if (typeof earnedCoins === "undefined") return;
+  const diff = earnedCoins - lastObservedCoins;
+  if (diff > 0) {
+    spawnCoinFlyEffect(diff);
+    lastObservedCoins = earnedCoins;
+  } else if (diff < 0) {
+    lastObservedCoins = earnedCoins;
+  }
+}, 100);
