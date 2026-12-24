@@ -3,9 +3,9 @@
 // ・当たり枠（5%）：『オリーハン＆ブレード・ゼロ』（pair_orihan_blade）
 // ・オリーハン：効果時間中サブツム1体減＋マイツム(2人)を消すと特殊小ボム(消去不可)に変化
 //   ※オリーハン効果中は、どちらのスキルゲージも溜まらない
-// ・ブレード・ゼロ：X字斬撃消去（単体消去でもゲージが溜まる）
+// ・ブレード・ゼロ：X字斬撃消去（単体消去でもゲージが溜まる・補正強化済み）
 // ・重ねがけ（オリーハン中にブレード・ゼロ）：
-//   斬撃範囲拡大＋特殊小ボムをすべて巻き込み消去＋消去数に応じた特大プラス補正
+//   斬撃範囲拡大＋特殊小ボムをすべて巻き込み消去＋特大プラス補正
 // =========================================================
 
 // プレミアムBOXバナーを「全20体 / 当たり枠5%：オリーハン＆ブレード・ゼロ」に更新
@@ -66,6 +66,20 @@ function isOrihanBladeSelected() {
 
 function isGameScreenActive() {
   return typeof gameRunning !== "undefined" && gameRunning;
+}
+
+// 状態を完全リセット（ゲーム開始時・終了時の両方で確実に呼ぶ）
+function resetOrihanBladeState() {
+  orihanGauge = 0;
+  bladeGauge = 0;
+  orihanActive = false;
+  orihanTimeLeft = 0;
+  isBladeRemoving = false;
+  if (savedFullPool && typeof activePool !== "undefined") {
+    activePool = [...savedFullPool];
+  }
+  savedFullPool = null;
+  removedSubId = null;
 }
 
 // 元の丸1個スキルボタンをペアツム使用中だけ隠す
@@ -177,7 +191,7 @@ function triggerBladeSkill() {
   const h = typeof canvas !== "undefined" ? canvas.height : 500;
   const isCombo = orihanActive;
 
-  const lineWidth = isCombo ? 0.34 : 0.19;
+  const lineWidth = isCombo ? 0.36 : 0.21;
   const targets = tsums.filter((t) => {
     if (!t || !t.tsumData || t.tsumData.isBomb) return false;
     const isMiniBomb = t.tsumData.isMiniBomb;
@@ -224,16 +238,23 @@ function triggerBladeSkill() {
 
     const count = targets.length;
     if (isCombo) {
-      // 重ねがけの特大プラス補正（消去数＋小ボム数）
-      const bonusCoins = count * 8 + miniBombCount * 15;
-      const bonusScore = count * 500 + miniBombCount * 1200;
+      // 重ねがけの特大プラス補正（ジャクサリ超えの稼ぎ量！）
+      const bonusCoins = count * 35 + miniBombCount * 60;
+      const bonusScore = count * 1400 + miniBombCount * 3000;
       if (typeof earnedCoins !== "undefined") earnedCoins += bonusCoins;
       if (typeof score !== "undefined") score += bonusScore;
       if (typeof spawnTextEffect === "function") {
         spawnTextEffect(w / 2, h * 0.42, `🪙+${bonusCoins} / +${bonusScore.toLocaleString()}`, "#fde047");
       }
     } else {
-      // ブレード・ゼロ単体でもゲージは溜まる
+      // ブレード・ゼロ単体でも強めの補正＋通常通りゲージ蓄積
+      const bonusCoins = count * 22;
+      const bonusScore = count * 900;
+      if (typeof earnedCoins !== "undefined") earnedCoins += bonusCoins;
+      if (typeof score !== "undefined") score += bonusScore;
+      if (typeof spawnTextEffect === "function") {
+        spawnTextEffect(w / 2, h * 0.42, `🪙+${bonusCoins} / +${bonusScore.toLocaleString()}`, "#67e8f9");
+      }
       orihanGauge = Math.min(ORIHAN_REQ, orihanGauge + Math.floor(count * 0.35));
       bladeGauge = Math.min(BLADE_REQ, bladeGauge + Math.floor(count * 0.35));
     }
@@ -243,9 +264,16 @@ function triggerBladeSkill() {
   if (typeof updateGameHUD === "function") updateGameHUD();
 }
 
-// オリーハン効果時間のカウントダウン（終了時にサブツムプールを元に戻す）
+// オリーハン効果時間のカウントダウン（プレイ外になった瞬間も即リセットして持ち越しを完全に防ぐ）
 setInterval(() => {
-  if (!orihanActive || !isGameScreenActive() || gamePaused || isSkillAnimating) return;
+  if (!isGameScreenActive()) {
+    if (orihanActive || orihanTimeLeft > 0 || orihanGauge > 0 || bladeGauge > 0 || savedFullPool) {
+      resetOrihanBladeState();
+      updateOrihanBladeHUD();
+    }
+    return;
+  }
+  if (!orihanActive || gamePaused || isSkillAnimating) return;
   orihanTimeLeft = Math.max(0, orihanTimeLeft - 0.1);
   if (orihanTimeLeft <= 0) {
     orihanActive = false;
@@ -334,17 +362,11 @@ if (typeof origRemovePB === "function") {
   };
 }
 
-// ゲーム開始時にリセット
+// ゲーム開始時に完全リセット
 const origStartPB = window.startGame;
 if (typeof origStartPB === "function") {
   window.startGame = function () {
-    orihanGauge = 0;
-    bladeGauge = 0;
-    orihanActive = false;
-    orihanTimeLeft = 0;
-    isBladeRemoving = false;
-    savedFullPool = null;
-    removedSubId = null;
+    resetOrihanBladeState();
     const res = origStartPB.apply(this, arguments);
     updateOrihanBladeHUD();
     return res;
