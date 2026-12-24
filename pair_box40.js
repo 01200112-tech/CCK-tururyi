@@ -32,19 +32,22 @@ if (typeof origRenderGachaBannerPB === "function") {
     return res;
   };
 }
-
-// タブ切り替えや初期描画でも漏らさないように定期チェック
 setInterval(forceUpdateBox40Banner, 200);
 
 // --- アンデスタンミク専用状態管理 ---
 let mikuActive = false;
 let mikuGauge = 0;
 let mikuTimer = null;
-let mikuRemoving = false; // 無限ループ防止フラグ
+let mikuRemoving = false;
+let prevMikuCharge = 0;
 const MIKU_GAUGE_MAX = 100;
 const MIKU_DURATION_MS = 6500; // スキル効果時間（6.5秒）
 const MIKU_COIN_PENALTY = 0.72; // コイン補正（マレウスより大きめのマイナス補正）
 const MIKU_SCORE_PENALTY = 0.80; // スコア補正
+
+function isMikuSelected() {
+  return typeof saveData !== "undefined" && saveData.myTsumId === "understand_miku";
+}
 
 // 専用ゲージHUD（発動中のみ表示）
 function ensureMikuHUD() {
@@ -78,6 +81,20 @@ function updateMikuHUD() {
       <div style="width:${pct}%;height:100%;background:${ready ? "linear-gradient(90deg,#2dd4bf,#f472b6)" : "#2dd4bf"};transition:width 0.1s;"></div>
     </div>
   `;
+}
+
+// アンデスタンミクのスキルを開始する共通関数
+function startMikuSkill() {
+  if (mikuActive) return;
+  if (typeof gameRunning === "undefined" || !gameRunning) return;
+  mikuActive = true;
+  mikuGauge = 0;
+  if (mikuTimer) clearTimeout(mikuTimer);
+  if (typeof triggerSkillCutin === "function") {
+    triggerSkillCutin("🎤 アンデスタンミク！マレ系発動！", 0.9);
+  }
+  updateMikuHUD();
+  mikuTimer = setTimeout(finishMikuSkill, MIKU_DURATION_MS);
 }
 
 // 周囲を巻き込むマレフィセント系消去（無限ループ防止）
@@ -170,30 +187,35 @@ function finishMikuSkill() {
   if (typeof updateGameHUD === "function") updateGameHUD();
 }
 
-// スキル発動フック（understand_miku のみ専用処理に回す）
+// スキルボタンのクリック / ゲージ消費（0へのリセット）を監視して確実に発動
+setInterval(() => {
+  if (!isMikuSelected() || typeof gameRunning === "undefined" || !gameRunning) {
+    prevMikuCharge = 0;
+    return;
+  }
+  const curCharge = typeof skillCharge !== "undefined" ? skillCharge : 0;
+  // 直前まで15以上あったのに0に落ちた＝スキルが発動された
+  if (prevMikuCharge >= 15 && curCharge === 0 && !mikuActive) {
+    startMikuSkill();
+  }
+  prevMikuCharge = curCharge;
+  updateMikuHUD();
+}, 100);
+
+// 念のため activateSkill 側もフックしておく
 const origActivateSkillPB = window.activateSkill;
 if (typeof origActivateSkillPB === "function") {
   window.activateSkill = function () {
-    if (typeof getCharById === "function" && typeof saveData !== "undefined") {
-      const myTsum = getCharById(saveData.myTsumId);
-      if (myTsum && myTsum.id === "understand_miku") {
-        if (typeof gameRunning === "undefined" || !gameRunning) return;
-        if (typeof skillCharge === "undefined" || skillCharge < (myTsum.skillCharge || 20)) return;
-
-        skillCharge = 0;
-        if (typeof evSkillCount !== "undefined") evSkillCount++;
-        mikuActive = true;
-        mikuGauge = 0;
-        if (mikuTimer) clearTimeout(mikuTimer);
-        if (typeof triggerSkillCutin === "function") {
-          triggerSkillCutin("🎤 アンデスタンミク！マレ系発動！", 0.9);
-        }
-        updateMikuHUD();
-        if (typeof updateGameHUD === "function") updateGameHUD();
-
-        mikuTimer = setTimeout(finishMikuSkill, MIKU_DURATION_MS);
-        return;
-      }
+    if (isMikuSelected()) {
+      if (typeof gameRunning === "undefined" || !gameRunning) return;
+      const req = (typeof getCharById === "function" && getCharById("understand_miku")?.skillCharge) || 20;
+      if (typeof skillCharge === "undefined" || skillCharge < req) return;
+      skillCharge = 0;
+      prevMikuCharge = 0;
+      if (typeof evSkillCount !== "undefined") evSkillCount++;
+      startMikuSkill();
+      if (typeof updateGameHUD === "function") updateGameHUD();
+      return;
     }
     return origActivateSkillPB.apply(this, arguments);
   };
@@ -208,7 +230,7 @@ if (typeof origRemovePB === "function") {
       !mikuRemoving &&
       bodiesToRemove &&
       bodiesToRemove.length > 0 &&
-      typeof saveData !== "undefined"
+      isMikuSelected()
     ) {
       const myTsums = bodiesToRemove.filter(
         (b) => b && b.tsumData && !b.tsumData.isBomb && b.tsumData.id === saveData.myTsumId
@@ -233,6 +255,7 @@ if (typeof origStartPB === "function") {
     mikuActive = false;
     mikuGauge = 0;
     mikuRemoving = false;
+    prevMikuCharge = 0;
     if (mikuTimer) {
       clearTimeout(mikuTimer);
       mikuTimer = null;
