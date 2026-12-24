@@ -2,6 +2,7 @@
 // 特殊スキル保管庫（skills.js）
 // ・オリーハン＆ブレード・ゼロ（状態リセット完全対応＋強補正済み）
 // ・少年探偵団セット（#set-effect-timer 対応）
+// ・アイアンマン(変身)（アーマー変身＆リパルサー3発・最終弾のみ特大＋コイン補正）
 // ・将来、特殊ギミックの新ツムを追加するときはここに1ブロック足すだけでOK
 // =========================================================
 
@@ -400,7 +401,88 @@ function triggerHaibaraFinish() {
 }
 
 // =========================================================
-// 3. 共通フック（スッキリ1か所に集約！）
+// 3. アイアンマン（アーマー変身 / ironman_transform）
+// ・1回目発動：アーマー変身（最大3発のリパルサー発射モード）
+// ・変身中：画面タップで小〜中範囲消去 ×2、最後の3発目だけ特大＋コイン補正
+// =========================================================
+let ironmanActive = false;
+let ironmanShotsLeft = 0;
+let ironmanTimeLeft = 0;
+
+function resetIronmanState() {
+  ironmanActive = false;
+  ironmanShotsLeft = 0;
+  ironmanTimeLeft = 0;
+}
+
+function fireIronmanRepulsor(x, y) {
+  if (!ironmanActive || ironmanShotsLeft <= 0 || !isGameScreenActive() || gamePaused || isSkillAnimating) return;
+
+  const sl = typeof getMyTsumSkillLevel === "function" ? getMyTsumSkillLevel() : 1;
+  const isFinalShot = ironmanShotsLeft === 1;
+  const radiusMult = isFinalShot ? 3.5 + sl * 0.15 : 2.1 + sl * 0.08;
+  const hitRadius = (typeof TSUM_RADIUS !== "undefined" ? TSUM_RADIUS : 28) * radiusMult;
+
+  const targets = tsums.filter((t) => {
+    if (!t || !t.tsumData || t.tsumData.isBomb) return false;
+    return Math.hypot(t.position.x - x, t.position.y - y) <= hitRadius;
+  });
+
+  if (typeof spawnRingEffect === "function") {
+    spawnRingEffect(x, y, hitRadius, isFinalShot ? "#ff4d6d" : "#ffd166");
+  }
+  if (typeof spawnBurstParticles === "function") {
+    spawnBurstParticles(x, y, isFinalShot ? 14 : 6, isFinalShot ? "#ff4d6d" : "#ffd166", "⚡");
+  }
+  if (isFinalShot) {
+    if (typeof screenShakeTimer !== "undefined") screenShakeTimer = 0.3;
+    if (typeof flashColor !== "undefined") flashColor = "#ff4d6d";
+    if (typeof flashAlpha !== "undefined") flashAlpha = 0.45;
+    // 最終弾のみマイルドなコインプラス補正
+    const bonusCoins = Math.floor(targets.length * (6 + sl * 0.8));
+    if (bonusCoins > 0 && typeof earnedCoins !== "undefined") {
+      earnedCoins += bonusCoins;
+      if (typeof spawnTextEffect === "function") {
+        spawnTextEffect(x, y - 22, `⚡ 最終弾 +${bonusCoins}コイン`, "#ffd166");
+      }
+    }
+  }
+
+  if (targets.length > 0 && typeof removeBodies === "function") {
+    removeBodies(targets, false);
+  }
+
+  ironmanShotsLeft--;
+  if (ironmanShotsLeft <= 0) {
+    resetIronmanState();
+  }
+  if (typeof updateGameHUD === "function") updateGameHUD();
+}
+
+if (typeof canvas !== "undefined" && canvas) {
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!ironmanActive || !isGameScreenActive() || gamePaused || isSkillAnimating) return;
+    const rect = canvas.getBoundingClientRect();
+    fireIronmanRepulsor(e.clientX - rect.left, e.clientY - rect.top);
+  });
+}
+
+setInterval(() => {
+  if (!isGameScreenActive()) {
+    if (ironmanActive || ironmanTimeLeft > 0) resetIronmanState();
+    return;
+  }
+  if (!ironmanActive || gamePaused || isSkillAnimating) return;
+  ironmanTimeLeft = Math.max(0, ironmanTimeLeft - 0.1);
+  if (ironmanTimeLeft <= 0) resetIronmanState();
+  const label = document.getElementById("skill-btn-label");
+  if (label && ironmanActive) {
+    label.textContent = `🤖 残${ironmanShotsLeft}発 (${ironmanTimeLeft.toFixed(1)}s)`;
+  }
+}, 100);
+
+// =========================================================
+// 4. 共通フック（スッキリ1か所に集約！）
 // =========================================================
 const origChoosePoolSK = window.chooseActivePool;
 if (typeof origChoosePoolSK === "function") {
@@ -441,6 +523,7 @@ if (typeof origStartSK === "function") {
   window.startGame = function () {
     resetOrihanBladeState();
     resetDetectiveState();
+    resetIronmanState();
     const res = origStartSK.apply(this, arguments);
     updateOrihanBladeHUD();
     updateDetectiveHUD();
@@ -451,6 +534,28 @@ if (typeof origStartSK === "function") {
 const origTriggerSK = window.triggerSkill;
 window.triggerSkill = function () {
   const myTsum = typeof getCharById === "function" ? getCharById(saveData.myTsumId) : null;
+
+  // --- アイアンマン(変身) ---
+  if (myTsum && myTsum.skillType === "ironman_transform") {
+    const sl = getMyTsumSkillLevel();
+    const req = getRequiredCharge(myTsum, sl);
+    if (skillGauge < req || !gameRunning || isSkillAnimating) return;
+    skillGauge = 0;
+    ironmanActive = true;
+    ironmanShotsLeft = 3;
+    ironmanTimeLeft = 5.0 + (sl - 1) * 0.5;
+    if (typeof triggerSkillCutin === "function") {
+      triggerSkillCutin("🤖 アーマー変身！タップで発射", 1.2);
+    }
+    if (typeof spawnRingEffect === "function" && typeof canvas !== "undefined") {
+      spawnRingEffect(canvas.width / 2, canvas.height / 2, canvas.width * 0.75, "#ffd166");
+    }
+    if (typeof flashColor !== "undefined") { flashColor = "#ffd166"; flashAlpha = 0.4; }
+    updateGameHUD();
+    return;
+  }
+
+  // --- 少年探偵団セット ---
   if (myTsum && myTsum.id === "detective_boys") {
     const sl = getMyTsumSkillLevel();
     const req = getRequiredCharge(myTsum, sl);
@@ -606,6 +711,11 @@ if (typeof origHUDSK === "function") {
         label.textContent = skillGauge >= req
           ? (dbComboActive ? "🎲 抽選!" : "🕵️ 開始!")
           : (dbComboActive ? `抽選 ${Math.floor(pct)}%` : `SKILL ${Math.floor(pct)}%`);
+      }
+    } else if (myTsum && myTsum.skillType === "ironman_transform" && ironmanActive) {
+      const label = document.getElementById("skill-btn-label");
+      if (label) {
+        label.textContent = `🤖 残${ironmanShotsLeft}発 (${ironmanTimeLeft.toFixed(1)}s)`;
       }
     }
     return res;
