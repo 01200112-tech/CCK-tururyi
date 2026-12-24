@@ -722,12 +722,13 @@ if (typeof origHUDSK === "function") {
   };
 }
 
-(function bindDetectiveSkillButton() {
+// スキルボタンを横取り（少年探偵団セット ＋ アイアンマン変身）
+(function bindSpecialSkillButton() {
   const skillBtn = document.getElementById("btn-skill");
   if (!skillBtn) return;
   skillBtn.addEventListener("click", (e) => {
     const myTsum = typeof getCharById === "function" ? getCharById(saveData.myTsumId) : null;
-    if (myTsum && myTsum.id === "detective_boys") {
+    if (myTsum && (myTsum.id === "detective_boys" || myTsum.skillType === "ironman_transform")) {
       e.stopImmediatePropagation();
       e.preventDefault();
       window.triggerSkill();
