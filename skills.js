@@ -2,7 +2,7 @@
 // 特殊スキル保管庫（skills.js）
 // ・オリーハン＆ブレード・ゼロ（状態リセット完全対応＋強補正済み）
 // ・少年探偵団セット（#set-effect-timer 対応）
-// ・アイアンマン(変身)（アーマー変身＆リパルサー3発・最終弾のみ特大＋コイン補正）
+// ・アイアンマン(変身)（アーマー変身見た目変化＋リパルサー3発・最終弾のみ特大＋コイン補正）
 // ・将来、特殊ギミックの新ツムを追加するときはここに1ブロック足すだけでOK
 // =========================================================
 
@@ -402,7 +402,7 @@ function triggerHaibaraFinish() {
 
 // =========================================================
 // 3. アイアンマン（アーマー変身 / ironman_transform）
-// ・1回目発動：アーマー変身（最大3発のリパルサー発射モード）
+// ・1回目発動：アーマー変身（見た目変化＋最大3発のリパルサー発射モード）
 // ・変身中：画面タップで小〜中範囲消去 ×2、最後の3発目だけ特大＋コイン補正
 // =========================================================
 let ironmanActive = false;
@@ -681,6 +681,8 @@ if (typeof origRenderSK === "function") {
   window.render = function () {
     const res = origRenderSK.apply(this, arguments);
     if (!gameRunning) return res;
+
+    // 少年探偵団セットの描画
     if (dbGentaTimeLeft > 0 || dbMitsuhikoTimeLeft > 0) {
       tsums.forEach((b) => {
         const cid = b.tsumData && b.tsumData.char ? b.tsumData.char.id : null;
@@ -694,6 +696,40 @@ if (typeof origRenderSK === "function") {
         }
       });
     }
+
+    // アイアンマン変身中の見た目変化（アーマー姿 🤖 に上書き描画＋発光オーラ）
+    if (ironmanActive && typeof ctx !== "undefined" && typeof tsums !== "undefined") {
+      tsums.forEach((b) => {
+        const cid = b && b.tsumData && b.tsumData.char ? b.tsumData.char.id : null;
+        if (cid === "ironman_transform") {
+          const r = b.tsumData.radius || (typeof TSUM_RADIUS !== "undefined" ? TSUM_RADIUS : 28);
+          ctx.save();
+          ctx.translate(b.position.x, b.position.y);
+          ctx.rotate(b.angle || 0);
+
+          // 発光するゴールド＆レッドのアーマー円
+          ctx.shadowColor = "#ffd166";
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = "#b11226";
+          ctx.strokeStyle = "#ffd166";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // アイアンマン（ロボット）絵文字を描画
+          ctx.shadowBlur = 0;
+          ctx.font = `${Math.floor(r * 1.25)}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("🤖", 0, 2);
+
+          ctx.restore();
+        }
+      });
+    }
+
     return res;
   };
 }
