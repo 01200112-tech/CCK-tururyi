@@ -1,24 +1,28 @@
 // =========================================================
-// BOX40 新ツム2体：
-// ・『マレウス・ドラゴニア』（malleus_draconia / 王道マレ系）
-// ・『アンデスタンミク』（understand_miku / マレ系＋終了後100以上で中央特大消去）
+// プレミアムBOX（全20体）：
+// ・当たり枠（5%）：『オリーハン＆ブレード・ゼロ』（pair_orihan_blade）
+// ・オリーハン：効果時間中サブツム1体減＋マイツム(2人)を消すと特殊小ボム(消去不可)に変化
+//   ※オリーハン効果中は、どちらのスキルゲージも溜まらない
+// ・ブレード・ゼロ：X字斬撃消去（単体消去でもゲージが溜まる）
+// ・重ねがけ（オリーハン中にブレード・ゼロ）：
+//   斬撃範囲拡大＋特殊小ボムをすべて巻き込み消去＋消去数に応じた特大プラス補正
 // =========================================================
 
-// プレミアムBOXのバナー表示を確実に「全40体」に書き換える
-function forceUpdateBox40Banner() {
+// プレミアムBOXバナーを「全20体 / 当たり枠5%：オリーハン＆ブレード・ゼロ」に更新
+function forceUpdateBox20Banner() {
   const banner = document.getElementById("xmas-gacha-banner");
   if (!banner) return;
   const txt = banner.textContent || "";
   if (
     typeof currentGachaBox !== "undefined" &&
     currentGachaBox === "premium" &&
-    !txt.includes("アンデスタンミク")
+    !txt.includes("オリーハン")
   ) {
     banner.innerHTML = `
-      <div style="font-weight:900;font-size:15px;color:#ffd166;">🎁 プレミアムBOX（全40体）</div>
+      <div style="font-weight:900;font-size:15px;color:#ffd166;">🎁 プレミアムBOX（全20体）</div>
       <div style="font-size:11px;margin-top:4px;line-height:1.4;">
-        目玉新ツム2体(各3% / 合計6%)：<b>🐉マレウス・ドラゴニア</b>・<b>🎤アンデスタンミク</b><br>
-        常駐38体(合計94%)：既存19体 ＋ 新規19体
+        当たり枠(5%)：<b>⏳オリーハン＆⚔️ブレード・ゼロ</b><br>
+        常駐19体(合計95%)：各5%
       </div>
     `;
   }
@@ -28,243 +32,321 @@ const origRenderGachaBannerPB = window.renderGachaBanner;
 if (typeof origRenderGachaBannerPB === "function") {
   window.renderGachaBanner = function () {
     const res = origRenderGachaBannerPB.apply(this, arguments);
-    forceUpdateBox40Banner();
+    forceUpdateBox20Banner();
     return res;
   };
 }
-setInterval(forceUpdateBox40Banner, 250);
+setInterval(forceUpdateBox20Banner, 250);
 
-// --- アンデスタンミク専用状態管理 ---
-let mikuActive = false;
-let mikuGauge = 0;
-let mikuTimeLeft = 0;
-let mikuRemoving = false; // 無限ループ防止フラグ
-const MIKU_GAUGE_MAX = 100;
-const MIKU_DURATION_SEC = 6.5; // スキル効果時間（秒）
-const MIKU_COIN_PENALTY = 0.72; // コイン補正（マレウスより大きめのマイナス補正）
-const MIKU_SCORE_PENALTY = 0.80; // スコア補正
+// --- 状態管理 ---
+let orihanGauge = 0;
+let bladeGauge = 0;
+let orihanActive = false;
+let orihanTimeLeft = 0;
+let isBladeRemoving = false;
+let savedFullPool = null;
+let removedSubId = null;
 
-function isMikuSelected() {
-  return typeof saveData !== "undefined" && saveData.myTsumId === "understand_miku";
+const ORIHAN_REQ = 14;
+const BLADE_REQ = 14;
+const ORIHAN_DURATION = 6.0;
+
+const MINI_BOMB_CHAR = {
+  id: "orihan_mini_bomb",
+  name: "小ボム",
+  emoji: "🔹",
+  color: "#1e293b",
+  borderColor: "#facc15",
+  rarity: "SPECIAL"
+};
+
+function isOrihanBladeSelected() {
+  return typeof saveData !== "undefined" && saveData.myTsumId === "pair_orihan_blade";
 }
 
-// 専用ゲージHUD（発動中のみ左上に表示）
-function ensureMikuHUD() {
-  let el = document.getElementById("miku-gauge-hud");
-  const gameScreen = document.getElementById("screen-game") || document.body;
-  if (!el) {
+function isGameScreenActive() {
+  return typeof gameRunning !== "undefined" && gameRunning;
+}
+
+// 元の丸1個スキルボタンをペアツム使用中だけ隠す
+function hideDefaultSkillBar(hide) {
+  const btn = document.getElementById("btn-skill");
+  if (btn) {
+    btn.style.display = hide ? "none" : "";
+  }
+}
+
+// 手書き図の「斜め線で2分割された丸ボタン」を #game-controls の左側に配置
+function ensureOrihanBladeHUD() {
+  let el = document.getElementById("pair-ob-hud");
+  const controls = document.getElementById("game-controls");
+  if (!el && controls) {
     el = document.createElement("div");
-    el.id = "miku-gauge-hud";
-    el.style.cssText =
-      "display:none;position:absolute;top:72px;left:12px;background:rgba(15,23,42,0.9);border:2px solid #2dd4bf;border-radius:10px;padding:6px 10px;color:#fff;font-weight:900;font-size:11px;z-index:40;min-width:146px;box-shadow:0 4px 12px rgba(0,0,0,0.45);pointer-events:none;";
-    gameScreen.appendChild(el);
+    el.id = "pair-ob-hud";
+    el.className = "pair-skill-circle";
+    el.style.display = "none";
+    controls.insertBefore(el, controls.firstChild);
   }
   return el;
 }
 
-function updateMikuHUD() {
-  const el = ensureMikuHUD();
-  if (!mikuActive || typeof gameRunning === "undefined" || !gameRunning) {
+function updateOrihanBladeHUD() {
+  const el = ensureOrihanBladeHUD();
+  if (!el) return;
+  const active = isOrihanBladeSelected() && isGameScreenActive();
+  hideDefaultSkillBar(active);
+
+  if (!active) {
     el.style.display = "none";
     return;
   }
   el.style.display = "block";
-  const pct = Math.min(100, Math.floor((mikuGauge / MIKU_GAUGE_MAX) * 100));
-  const ready = mikuGauge >= MIKU_GAUGE_MAX;
+
+  const oPct = Math.min(100, Math.floor((orihanGauge / ORIHAN_REQ) * 100));
+  const bPct = Math.min(100, Math.floor((bladeGauge / BLADE_REQ) * 100));
+  const oReady = orihanGauge >= ORIHAN_REQ;
+  const bReady = bladeGauge >= BLADE_REQ;
+
+  el.style.borderColor = orihanActive ? "#fde047" : (oReady || bReady ? "#fff" : "#94a3b8");
+  el.style.boxShadow = (oReady || bReady || orihanActive)
+    ? "0 0 16px " + (orihanActive ? "#facc15" : "#06b6d4")
+    : "0 4px 12px rgba(0,0,0,0.45)";
+
   el.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-      <span style="color:#5eead4;">🎤 ミク ${mikuTimeLeft.toFixed(1)}s</span>
-      <span style="color:${ready ? "#f472b6" : "#fff"};">${mikuGauge} / ${MIKU_GAUGE_MAX}${ready ? " ★" : ""}</span>
-    </div>
-    <div style="width:100%;height:8px;background:#334155;border-radius:4px;overflow:hidden;">
-      <div style="width:${pct}%;height:100%;background:${ready ? "linear-gradient(90deg,#2dd4bf,#f472b6)" : "#2dd4bf"};transition:width 0.1s;"></div>
-    </div>
+    <button id="btn-ob-orihan" class="pair-skill-half top-left" style="background:${orihanActive ? "linear-gradient(135deg,#854d0e,#facc15)" : oReady ? "#ca8a04" : "#1e1b4b"};">
+      <span style="font-size:13px;">⏳</span>
+      <span>${orihanActive ? orihanTimeLeft.toFixed(1) + "s" : oReady ? "発動" : oPct + "%"}</span>
+    </button>
+    <button id="btn-ob-blade" class="pair-skill-half bottom-right" style="background:${bReady ? (orihanActive ? "linear-gradient(135deg,#06b6d4,#ec4899)" : "#0891b2") : "#0f172a"};">
+      <span style="font-size:13px;">⚔️</span>
+      <span>${bReady ? (orihanActive ? "重ね!" : "発動") : bPct + "%"}</span>
+    </button>
+    <div class="pair-skill-divider"></div>
   `;
+
+  const bo = document.getElementById("btn-ob-orihan");
+  const bb = document.getElementById("btn-ob-blade");
+  if (bo) bo.onclick = triggerOrihanSkill;
+  if (bb) bb.onclick = triggerBladeSkill;
 }
 
-// 周囲を巻き込むマレフィセント系消去（無限ループ防止）
-function mikuExplodeAround(centerBodies) {
-  if (!centerBodies || centerBodies.length === 0 || typeof tsums === "undefined") return;
-  const targets = new Set();
-  const radius = (typeof TSUM_RADIUS !== "undefined" ? TSUM_RADIUS : 28) * 2.5;
-  centerBodies.forEach((b) => {
-    if (!b || !b.position) return;
-    tsums.forEach((t) => {
-      if (!t || !t.tsumData || t.tsumData.isBomb) return;
-      if (centerBodies.includes(t)) return;
-      if (Math.hypot(t.position.x - b.position.x, t.position.y - b.position.y) <= radius) {
-        targets.add(t);
-      }
-    });
+// オリーハン発動（効果時間中サブツムが1体減る＋マイツムが特殊小ボム化）
+function triggerOrihanSkill() {
+  if (!isOrihanBladeSelected() || !isGameScreenActive() || gamePaused || isSkillAnimating) return;
+  if (orihanGauge < ORIHAN_REQ) return;
+
+  orihanGauge = 0;
+  orihanActive = true;
+  orihanTimeLeft = ORIHAN_DURATION;
+
+  if (typeof triggerSkillCutin === "function") {
+    triggerSkillCutin("⏳ オリーハン発動！サブ1体減", 0.9);
+  }
+  if (typeof spawnRingEffect === "function" && typeof canvas !== "undefined") {
+    spawnRingEffect(canvas.width / 2, canvas.height / 2, canvas.width * 0.75, "#facc15");
+  }
+
+  // サブツムを1種類選んでプールから外し、盤面のそのサブツムを別サブツムへ変換
+  if (typeof activePool !== "undefined" && typeof tsums !== "undefined") {
+    if (!savedFullPool) savedFullPool = [...activePool];
+    const subs = savedFullPool.filter((c) => c && c.id !== "orihan_single" && c.id !== "blade_single");
+    if (subs.length >= 2) {
+      const drop = subs[Math.floor(Math.random() * subs.length)];
+      removedSubId = drop.id;
+      const keepSubs = subs.filter((c) => c.id !== removedSubId);
+      activePool = savedFullPool.filter((c) => c.id !== removedSubId);
+
+      tsums.forEach((t) => {
+        if (t && t.tsumData && t.tsumData.char && t.tsumData.char.id === removedSubId) {
+          t.tsumData.char = keepSubs[Math.floor(Math.random() * keepSubs.length)];
+        }
+      });
+    }
+  }
+
+  updateOrihanBladeHUD();
+}
+
+// ブレード・ゼロ発動（通常はX字斬撃／重ねがけで拡大＋特殊小ボム一括消去＋特大プラス補正）
+function triggerBladeSkill() {
+  if (!isOrihanBladeSelected() || !isGameScreenActive() || gamePaused || isSkillAnimating) return;
+  if (bladeGauge < BLADE_REQ) return;
+
+  bladeGauge = 0;
+  const w = typeof canvas !== "undefined" ? canvas.width : 360;
+  const h = typeof canvas !== "undefined" ? canvas.height : 500;
+  const isCombo = orihanActive;
+
+  const lineWidth = isCombo ? 0.34 : 0.19;
+  const targets = tsums.filter((t) => {
+    if (!t || !t.tsumData || t.tsumData.isBomb) return false;
+    const isMiniBomb = t.tsumData.isMiniBomb;
+    if (isMiniBomb) return isCombo; // 通常時は小ボムを消さない、重ねがけ時は全巻き込み！
+    const nx = t.position.x / w;
+    const ny = t.position.y / h;
+    const d1 = Math.abs(nx - ny);
+    const d2 = Math.abs(nx - (1 - ny));
+    return d1 < lineWidth || d2 < lineWidth;
   });
 
-  if (targets.size > 0 && typeof removeBodies === "function") {
-    const arr = Array.from(targets);
-    mikuGauge += arr.length;
-    mikuRemoving = true;
-    try {
-      removeBodies(arr, false);
-    } finally {
-      mikuRemoving = false;
-    }
+  // 重ねがけ時は盤面の残り小ボムもすべて巻き込む
+  if (isCombo) {
+    tsums.forEach((t) => {
+      if (t && t.tsumData && t.tsumData.isMiniBomb && !targets.includes(t)) {
+        targets.push(t);
+      }
+    });
   }
-}
 
-// 効果時間終了後の判定（100以上で中央の特大消去）
-function finishMikuSkill() {
-  if (!mikuActive) return;
-  mikuActive = false;
-  mikuTimeLeft = 0;
+  const miniBombCount = targets.filter((t) => t.tsumData.isMiniBomb).length;
 
-  const finalGauge = mikuGauge;
-  mikuGauge = 0;
-  updateMikuHUD();
-
-  if (typeof gameRunning === "undefined" || !gameRunning) return;
-
-  if (finalGauge >= MIKU_GAUGE_MAX) {
-    const w = typeof canvas !== "undefined" ? canvas.width : 360;
-    const h = typeof canvas !== "undefined" ? canvas.height : 500;
-    if (typeof triggerSkillCutin === "function") {
-      triggerSkillCutin(`🎤 蓄積${finalGauge}！中央特大消去！`, 1.1);
-    }
-    if (typeof flashColor !== "undefined") flashColor = "#2dd4bf";
-    if (typeof flashAlpha !== "undefined") flashAlpha = 0.45;
-    if (typeof screenShakeTimer !== "undefined") screenShakeTimer = 0.4;
-    if (typeof spawnRingEffect === "function") spawnRingEffect(w / 2, h * 0.55, w * 0.85, "#f472b6");
-
-    const targets = tsums.filter(
-      (t) =>
-        t &&
-        t.tsumData &&
-        !t.tsumData.isBomb &&
-        Math.hypot(t.position.x - w / 2, t.position.y - h * 0.55) < 165
+  if (typeof triggerSkillCutin === "function") {
+    triggerSkillCutin(
+      isCombo ? `⚔️ 重ねがけ特大X字！（小ボム${miniBombCount}個）` : "⚔️ ブレード・ゼロ！X字斬撃！",
+      isCombo ? 1.1 : 0.9
     );
+  }
+  if (typeof spawnStitchSlash === "function") {
+    spawnStitchSlash(0, 0, w, h, isCombo ? "#facc15" : "#06b6d4");
+    spawnStitchSlash(w, 0, 0, h, isCombo ? "#ec4899" : "#06b6d4");
+  }
+  if (typeof screenShakeTimer !== "undefined") screenShakeTimer = isCombo ? 0.45 : 0.25;
+  if (typeof flashColor !== "undefined") flashColor = isCombo ? "#facc15" : "#06b6d4";
+  if (typeof flashAlpha !== "undefined") flashAlpha = isCombo ? 0.5 : 0.3;
 
-    if (targets.length > 0 && typeof removeBodies === "function") {
-      const beforeScore = typeof score !== "undefined" ? score : 0;
-      const beforeCoins = typeof earnedCoins !== "undefined" ? earnedCoins : 0;
-
-      mikuRemoving = true;
-      try {
-        removeBodies(targets, false);
-      } finally {
-        mikuRemoving = false;
-      }
-
-      if (typeof score !== "undefined") {
-        const diffS = score - beforeScore;
-        if (diffS > 0) score = beforeScore + Math.floor(diffS * MIKU_SCORE_PENALTY);
-      }
-      if (typeof earnedCoins !== "undefined") {
-        const diffC = earnedCoins - beforeCoins;
-        if (diffC > 0) earnedCoins = beforeCoins + Math.floor(diffC * MIKU_COIN_PENALTY);
-      }
+  if (targets.length > 0 && typeof removeBodies === "function") {
+    isBladeRemoving = true;
+    try {
+      removeBodies(targets, false);
+    } finally {
+      isBladeRemoving = false;
     }
-  } else {
-    if (typeof triggerSkillCutin === "function") {
-      triggerSkillCutin(`💨 蓄積${finalGauge}…100未満のため不発`, 0.9);
+
+    const count = targets.length;
+    if (isCombo) {
+      // 重ねがけの特大プラス補正（消去数＋小ボム数）
+      const bonusCoins = count * 8 + miniBombCount * 15;
+      const bonusScore = count * 500 + miniBombCount * 1200;
+      if (typeof earnedCoins !== "undefined") earnedCoins += bonusCoins;
+      if (typeof score !== "undefined") score += bonusScore;
+      if (typeof spawnTextEffect === "function") {
+        spawnTextEffect(w / 2, h * 0.42, `🪙+${bonusCoins} / +${bonusScore.toLocaleString()}`, "#fde047");
+      }
+    } else {
+      // ブレード・ゼロ単体でもゲージは溜まる
+      orihanGauge = Math.min(ORIHAN_REQ, orihanGauge + Math.floor(count * 0.35));
+      bladeGauge = Math.min(BLADE_REQ, bladeGauge + Math.floor(count * 0.35));
     }
   }
 
+  updateOrihanBladeHUD();
   if (typeof updateGameHUD === "function") updateGameHUD();
 }
 
-// スキルボタン押下をキャプチャフェーズで横取り（game.js の addEventListener より先に確実に動く）
-const btnSkillEl = document.getElementById("btn-skill");
-if (btnSkillEl) {
-  btnSkillEl.addEventListener(
-    "click",
-    (e) => {
-      if (!isMikuSelected()) return;
-      if (typeof gameRunning === "undefined" || !gameRunning || gamePaused || isSkillAnimating) return;
-
-      const myTsum = getCharById(saveData.myTsumId);
-      const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
-      if (typeof skillGauge === "undefined" || skillGauge < req) return;
-
-      e.stopImmediatePropagation();
-      skillGauge = 0;
-      mikuActive = true;
-      mikuGauge = 0;
-      mikuTimeLeft = MIKU_DURATION_SEC;
-
-      if (typeof triggerSkillCutin === "function") {
-        triggerSkillCutin("🎤 アンデスタンミク！マレ系発動！", 0.9);
-      }
-      if (typeof spawnRingEffect === "function" && typeof canvas !== "undefined") {
-        spawnRingEffect(canvas.width / 2, canvas.height / 2, canvas.width * 0.7, "#2dd4bf");
-      }
-      updateMikuHUD();
-      if (typeof updateGameHUD === "function") updateGameHUD();
-    },
-    true
-  );
-}
-
-// 効果時間カウントダウン（ポーズ中は止まる）
+// オリーハン効果時間のカウントダウン（終了時にサブツムプールを元に戻す）
 setInterval(() => {
-  if (!mikuActive || typeof gameRunning === "undefined" || !gameRunning || gamePaused || isSkillAnimating) {
-    return;
+  if (!orihanActive || !isGameScreenActive() || gamePaused || isSkillAnimating) return;
+  orihanTimeLeft = Math.max(0, orihanTimeLeft - 0.1);
+  if (orihanTimeLeft <= 0) {
+    orihanActive = false;
+    orihanTimeLeft = 0;
+    if (savedFullPool && typeof activePool !== "undefined") {
+      activePool = [...savedFullPool];
+    }
+    savedFullPool = null;
+    removedSubId = null;
   }
-  mikuTimeLeft = Math.max(0, mikuTimeLeft - 0.1);
-  if (mikuTimeLeft <= 0) {
-    finishMikuSkill();
-  } else {
-    updateMikuHUD();
-  }
+  updateOrihanBladeHUD();
 }, 100);
 
-// ツム消去フック（マイツム消去時にマレ系巻き込み＋ゲージ加算＋マイナス補正）
+// 盤面のペアツムプールをオリーハン＆ブレード・ゼロ用に調整
+const origChoosePoolPB = window.chooseActivePool;
+if (typeof origChoosePoolPB === "function") {
+  window.chooseActivePool = function () {
+    const res = origChoosePoolPB.apply(this, arguments);
+    if (isOrihanBladeSelected() && typeof activePool !== "undefined" && typeof TSUM_CHARACTERS !== "undefined") {
+      const others = TSUM_CHARACTERS.filter(
+        (c) => c.id !== "pair_orihan_blade" && !c.isPair && !c.isCustomPair
+      ).sort(() => Math.random() - 0.5);
+      const subCount = saveData.use5to4 ? 2 : 3;
+      activePool = [ORIHAN_TSUM, BLADE_TSUM, ...others.slice(0, subCount)];
+      savedFullPool = [...activePool];
+      removedSubId = null;
+    }
+    return res;
+  };
+}
+
+// ツム消去フック（マイツム消去でゲージ加算＆オリーハン中は特殊小ボム生成）
 const origRemovePB = window.removeBodies;
 if (typeof origRemovePB === "function") {
   window.removeBodies = function (bodiesToRemove) {
-    if (
-      mikuActive &&
-      !mikuRemoving &&
-      bodiesToRemove &&
-      bodiesToRemove.length > 0 &&
-      isMikuSelected()
-    ) {
-      const myTsums = bodiesToRemove.filter(
-        (b) => b && b.tsumData && !b.tsumData.isBomb && b.tsumData.char && b.tsumData.char.id === saveData.myTsumId
-      );
+    if (isOrihanBladeSelected() && bodiesToRemove && bodiesToRemove.length > 0 && !isBladeRemoving) {
+      let oCount = 0;
+      let bCount = 0;
+      const miniBombPositions = [];
 
-      if (myTsums.length > 0) {
-        mikuGauge += myTsums.length;
-        const beforeScore = typeof score !== "undefined" ? score : 0;
-        const beforeCoins = typeof earnedCoins !== "undefined" ? earnedCoins : 0;
-
-        const res = origRemovePB.apply(this, arguments);
-        mikuExplodeAround(myTsums);
-
-        if (typeof score !== "undefined") {
-          const diffS = score - beforeScore;
-          if (diffS > 0) score = beforeScore + Math.floor(diffS * MIKU_SCORE_PENALTY);
+      bodiesToRemove.forEach((b) => {
+        const cid = b && b.tsumData && b.tsumData.char ? b.tsumData.char.id : null;
+        if (cid === "orihan_single") {
+          oCount++;
+          if (orihanActive) miniBombPositions.push({ x: b.position.x, y: b.position.y });
+        } else if (cid === "blade_single") {
+          bCount++;
+          if (orihanActive) miniBombPositions.push({ x: b.position.x, y: b.position.y });
         }
-        if (typeof earnedCoins !== "undefined") {
-          const diffC = earnedCoins - beforeCoins;
-          if (diffC > 0) earnedCoins = beforeCoins + Math.floor(diffC * MIKU_COIN_PENALTY);
-        }
+      });
 
-        updateMikuHUD();
-        return res;
+      const res = origRemovePB.apply(this, arguments);
+
+      // オリーハン中はどちらのスキルゲージも溜まらない
+      if (!orihanActive) {
+        if (oCount > 0) orihanGauge = Math.min(ORIHAN_REQ, orihanGauge + oCount);
+        if (bCount > 0) bladeGauge = Math.min(BLADE_REQ, bladeGauge + bCount);
       }
+
+      // オリーハン効果中に消えたマイツムを特殊小ボム（消去不可）として盤面に残す
+      if (orihanActive && miniBombPositions.length > 0 && typeof Bodies !== "undefined" && typeof World !== "undefined") {
+        const miniR = Math.max(12, Math.floor((typeof TSUM_RADIUS !== "undefined" ? TSUM_RADIUS : 28) * 0.58));
+        miniBombPositions.forEach((pos) => {
+          const mb = Bodies.circle(pos.x, pos.y, miniR, {
+            restitution: 0.05,
+            friction: 0.4,
+            frictionAir: 0.03,
+            density: 0.0025
+          });
+          mb.tsumData = {
+            isBomb: false,
+            isFlame: false,
+            isMiniBomb: true,
+            char: MINI_BOMB_CHAR,
+            radius: miniR
+          };
+          tsums.push(mb);
+          World.add(world, mb);
+        });
+      }
+
+      updateOrihanBladeHUD();
+      return res;
     }
     return origRemovePB.apply(this, arguments);
   };
 }
 
-// ゲーム開始時に状態をリセット
+// ゲーム開始時にリセット
 const origStartPB = window.startGame;
 if (typeof origStartPB === "function") {
   window.startGame = function () {
-    mikuActive = false;
-    mikuGauge = 0;
-    mikuTimeLeft = 0;
-    mikuRemoving = false;
+    orihanGauge = 0;
+    bladeGauge = 0;
+    orihanActive = false;
+    orihanTimeLeft = 0;
+    isBladeRemoving = false;
+    savedFullPool = null;
+    removedSubId = null;
     const res = origStartPB.apply(this, arguments);
-    updateMikuHUD();
+    updateOrihanBladeHUD();
     return res;
   };
 }
