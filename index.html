@@ -34,18 +34,22 @@
 
     <!-- ゲームプレイ画面 -->
     <section id="screen-game" class="screen">
+      <!-- 上部：時間 / スコア / コイン（横並びピル） -->
       <div id="game-hud">
-        <div class="hud-left">
+        <div class="hud-pill hud-time-pill">
           <div class="hud-label">TIME</div>
           <div id="hud-time">60</div>
         </div>
-        <div class="hud-center">
+        <div class="hud-pill hud-score-pill">
+          <div class="hud-label">SCORE</div>
           <div id="hud-score">0</div>
           <div id="hud-combo"></div>
         </div>
-        <div class="hud-right">
-          <button id="btn-pause" class="btn-small">⏸</button>
+        <div class="hud-pill hud-coin-pill">
+          <div class="hud-label">COIN</div>
+          <div id="hud-game-coins-val">0</div>
         </div>
+        <button id="btn-pause" class="btn-small">⏸</button>
       </div>
 
       <!-- フィーバーゲージ -->
@@ -60,7 +64,7 @@
         <div id="effect-layer"></div>
       </div>
 
-      <!-- 下部アクションバー（スキルボタン・シャッフル） -->
+      <!-- 下部：左下スキルボタン / 中央〜右セットツム残り時間 / 右端シャッフル -->
       <div id="game-controls">
         <button id="btn-skill" class="skill-btn" disabled>
           <div class="skill-gauge-bg">
@@ -68,6 +72,10 @@
           </div>
           <span id="skill-btn-label">SKILL</span>
         </button>
+
+        <!-- セットツム専用の効果残り時間表示（普段は非表示） -->
+        <div id="set-effect-timer"></div>
+
         <button id="btn-shuffle" class="circle-btn" title="シャッフル">🔀</button>
       </div>
     </section>
@@ -119,7 +127,6 @@
   </div>
 
   <!-- キャラデータ → ゲーム本体 → 拡張機能の順で読み込む -->
-  <script src="characters.js"></script>
   <script src="tsums.js"></script>
   <script src="draw.js"></script>
   <script src="game.js"></script>
