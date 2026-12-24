@@ -22,7 +22,6 @@ function loadSave() {
     if (!raw) return defaultSave;
     const parsed = JSON.parse(raw);
     const merged = { ...defaultSave, ...parsed };
-    // 昔のツムを消しても壊れないように存在チェック
     if (!TSUM_CHARACTERS.some((c) => c.id === merged.myTsumId)) {
       merged.myTsumId = TSUM_CHARACTERS[0].id;
     }
@@ -180,18 +179,14 @@ function renderGachaBanner() {
     if (tabXmas) { tabXmas.style.background = "#c1121f"; tabXmas.style.color = "#fff"; }
     if (tabPremium) { tabPremium.style.background = "rgba(0,0,0,0.4)"; tabPremium.style.color = "#ccc"; }
     banner.style.background = "linear-gradient(135deg,#c1121f,#1b4332)";
-    banner.innerHTML = `
-      <div style="font-weight:900;font-size:15px;color:#ffd166;">🎄 クリスマスセレボ（全12種）</div>
-      <div style="font-size:11px;margin-top:4px;line-height:1.4;">目玉：ガストン / ナミネ / キャベツミッキー / 邪悪な妖精マレフィセント</div>
-    `;
   } else {
     if (tabXmas) { tabXmas.style.background = "rgba(0,0,0,0.4)"; tabXmas.style.color = "#ccc"; }
     if (tabPremium) { tabPremium.style.background = "#0077b6"; tabPremium.style.color = "#fff"; }
     banner.style.background = "linear-gradient(135deg,#1a1a2e,#0f3460)";
-    banner.innerHTML = `
-      <div style="font-weight:900;font-size:15px;color:#90e0ef;">🎁 プレミアムBOX（全11種）</div>
-      <div style="font-size:11px;margin-top:4px;line-height:1.4;">大当たり：<b>ジャック＆サリー（ペアツム）</b><br>常駐10種：スティッチ / 野獣 / エルサ / アナ ほか</div>
-    `;
+  }
+
+  if (typeof renderGachaBoxBanner === "function") {
+    renderGachaBoxBanner(currentGachaBox);
   }
 }
 
@@ -257,26 +252,21 @@ function renderSelectGrid() {
 }
 
 // =========================================================
-// ガチャ処理
+// ガチャ処理（gacha_box.js のスキルMAX自動除外・確率再計算）
 // =========================================================
 function drawGacha() {
   if (saveData.coins < GACHA_COST) {
     alert("コインが足りないよ！");
     return;
   }
-  saveData.coins -= GACHA_COST;
 
-  const pool = TSUM_CHARACTERS.filter((c) => c.box === currentGachaBox);
-  const totalWeight = pool.reduce((sum, c) => sum + c.gachaWeight, 0);
-  let r = Math.random() * totalWeight;
-  let picked = pool[0];
-  for (const c of pool) {
-    r -= c.gachaWeight;
-    if (r <= 0) {
-      picked = c;
-      break;
-    }
+  const picked = typeof drawFromGachaBox === "function" ? drawFromGachaBox(currentGachaBox) : null;
+  if (!picked) {
+    alert("🎉 このBOXのツムはすべてスキルMAXです！");
+    return;
   }
+
+  saveData.coins -= GACHA_COST;
 
   const prevCopies = saveData.copies[picked.id] || 0;
   const prevInfo = calcSkillInfo(prevCopies);
@@ -287,6 +277,7 @@ function drawGacha() {
 
   let badge = "GET!";
   if (prevCopies === 0) badge = "NEW!";
+  else if (newInfo.lv >= 6) badge = "🎉 SKILL MAX! (BOXから除外)";
   else if (newInfo.lv > prevInfo.lv) badge = `SKILL UP! (SL.${newInfo.lv})`;
   else badge = `あと${newInfo.nextNeed}体でUP`;
 
@@ -300,6 +291,8 @@ function drawGacha() {
     <div style="font-size:12px;color:#555;margin-top:4px;">${picked.skillName}</div>
     <div style="font-size:12px;color:#888;margin-top:2px;">SL.${newInfo.lv} (${newInfo.lv >= 6 ? "MAX" : newInfo.pct + "%"})</div>
   `;
+
+  renderGachaBanner();
 }
 
 // =========================================================
@@ -730,8 +723,10 @@ function updateGameHUD() {
   document.getElementById("fever-bar").style.width = `${Math.min(100, feverGauge)}%`;
   document.getElementById("fever-text").textContent = isFever ? "FEVER x3!" : "FEVER";
 
+  const coinHudVal = document.getElementById("hud-game-coins-val");
+  if (coinHudVal) coinHudVal.textContent = earnedCoins.toLocaleString();
   const coinHud = document.getElementById("hud-game-coins");
-  if (coinHud) coinHud.textContent = `🪙 ${earnedCoins.toLocaleString()}`;
+  if (coinHud && !coinHudVal) coinHud.textContent = `🪙 ${earnedCoins.toLocaleString()}`;
 
   const myTsum = getCharById(saveData.myTsumId);
   const req = getRequiredCharge(myTsum, getMyTsumSkillLevel());
@@ -1050,7 +1045,6 @@ function triggerSkill() {
           const clearList = hugeTargets.slice(0, Math.floor(hugeTargets.length * 0.85));
           const clearCount = clearList.length;
 
-          // ★ クロススキル（重ねがけ）専用の超プラス補正！
           const crossCoinBonus = Math.floor(clearCount * (18 + sl * 6));
           const crossScoreBonus = Math.floor(clearCount * (900 + sl * 300) * (isFever ? 3 : 1));
           earnedCoins += crossCoinBonus;
