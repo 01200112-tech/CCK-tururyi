@@ -6,18 +6,17 @@
 const GACHA_BOXES = {
   premium: {
     id: "premium",
-    title: "🎁 プレミアムBOX（全21体）",
+    title: "🎁 プレミアムBOX（全20体）",
     cost: 3000,
     bannerHtml: `
-      <div style="font-weight:900;font-size:15px;color:#ffd166;">🎁 プレミアムBOX（全21体）</div>
+      <div style="font-weight:900;font-size:15px;color:#ffd166;">🎁 プレミアムBOX（全20体）</div>
       <div style="font-size:11px;margin-top:4px;line-height:1.4;">
-        新ツム：<b>🧑‍🔧アイアンマン(変身)</b>(5%) / <b>⏳オリーハン＆⚔️ブレード・ゼロ</b>(5%)<br>
-        常駐19体 ／ ※スキルMAXは自動除外
+        新ツム：<b>🧑‍🔧アイアンマン(変身)</b>(5%)<br>
+        常駐19体(合計95%)：各5% ／ ※スキルMAXは自動除外
       </div>
     `,
     items: [
       { id: "ironman_transform", weight: 5 },
-      { id: "pair_orihan_blade", weight: 5 },
       { id: "stitch", weight: 5 },
       { id: "mike", weight: 5 },
       { id: "woody", weight: 5 },
